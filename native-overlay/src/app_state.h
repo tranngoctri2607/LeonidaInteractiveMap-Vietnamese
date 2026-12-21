@@ -11,6 +11,7 @@
 #include "map_data.h"
 #include "native_map_cam.h"
 #include "shared_state.h"
+#include "wheel_diag_policy.h"
 
 namespace lmap {
 
@@ -83,6 +84,18 @@ enum ButtonId : int {
     SET_OFFSET_Y_PLUS = 52,
     SET_OFFSET_RESET = 53,
     SET_UI_LANGUAGE = 54,
+    SET_GAME_SYNC_PILOT = 55,
+    SET_GAME_SYNC_EXPANDED = 56,
+    SET_GAME_SYNC_GAMERSKY = 57,
+    SET_GAME_SYNC_LOCATIONS = 58,
+    SET_GAME_SYNC_GS_LOCATIONS = 59,
+    SET_GAME_SYNC_TREASURES = 60,
+    SET_GAME_SYNC_GS_TREASURES = 61,
+    SET_GAME_SYNC_BOOK_COUNT = 62,
+    SET_GAME_SYNC_FLAMINGOS = 63,
+    SET_GAME_SYNC_ALL_SUPPORTED = 64,
+    SET_GAME_SYNC_EXPLORATION_COUNTS = 65,
+    SET_GAME_SYNC_AHOL = 66,
 };
 
 struct ProjectedPin {
@@ -96,6 +109,7 @@ struct OverlayAppState {
     std::filesystem::path baseDir;
     std::filesystem::path iniPath;
     Config cfg;
+    WheelDiagPolicy wheelDiag; // runtime-only; never included in the INI
     MapDataStore data;
 
     // Live GTA VI native world map camera snapshot (updated at display refresh rate)
@@ -158,8 +172,17 @@ struct OverlayAppState {
         toastTimer = seconds;
     }
 
+    void updatePilot(const pilot::Snapshot& snapshot) {
+        if (data.applyPilotSnapshot(snapshot)) {
+            searchDirty = true;
+            if (cfg.hideCollected && data.isCollected(hoveredMarker)) hoveredMarker = {};
+        }
+    }
+
+    bool markersEnabled() const noexcept { return wheelDiag.markersEnabled(cfg.overlayEnabled); }
+
     void saveConfig() const {
-        cfg.save(iniPath);
+        if (wheelDiag.allowPersistentActions()) cfg.save(iniPath);
     }
 
     void rebuildMenuRows(const PlayerTelemetry& tel) {
@@ -204,6 +227,18 @@ struct OverlayAppState {
             // Settings rows
             const int ids[] = {
                 SET_UI_LANGUAGE,
+                SET_GAME_SYNC_PILOT,
+                SET_GAME_SYNC_ALL_SUPPORTED,
+                SET_GAME_SYNC_EXPANDED,
+                SET_GAME_SYNC_GAMERSKY,
+                SET_GAME_SYNC_LOCATIONS,
+                SET_GAME_SYNC_GS_LOCATIONS,
+                SET_GAME_SYNC_TREASURES,
+                SET_GAME_SYNC_GS_TREASURES,
+                SET_GAME_SYNC_BOOK_COUNT,
+                SET_GAME_SYNC_FLAMINGOS,
+                SET_GAME_SYNC_EXPLORATION_COUNTS,
+                SET_GAME_SYNC_AHOL,
                 SET_OVERLAY_ENABLED,
                 SET_DETAIL_ON_HOVER,
                 SET_HIDE_COLLECTED,

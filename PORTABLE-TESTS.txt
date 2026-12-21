@@ -1,0 +1,42 @@
+QA 8908 [] 0
+TEST wheel_diag_policy
+[PASS] Marker override, full hide/restore, read-only session policy and foreground chord edges
+TEST wheel_forward_policy
+[PASS] 4096 wheel routing combinations: only the safe vertical-wheel case forwards
+TEST mouse_drag_policy
+[PASS] left-drag sequence, cancellation, native capture handoff, 2048 passive routing cases
+TEST collectible_pilot
+[PASS] Atomic all-supported opt-in, generation and idempotence
+[PASS] Gamersky pairs: 474 unique canonical slots; 472 eligible, mode/build/result isolation, exact identities; 479 native reads per full sweep
+[PASS] Pilot: build/readiness gates, session generations, rate limit, exact mappings, positive-only union, raw diagnostic observations and failure handling
+TEST location_sync
+[PASS] 94 unique MG sites, 89 GS pairs, verified seed, isolated source/mode/identity masks
+[PASS] 573 distinct reads, shared <=8/200ms floor, no partial positives, failure/disable and generation isolation
+TEST treasure_sync
+[PASS] 41 unique Kenton unlock IDs, 2 seeds, 41 reviewed GS identities, no award hashes or 4 ambiguous markers
+[PASS] 614 reads, shared 8/200ms, independent modes, complete refresh, snapshot rejection, invalid/loading/API failure, manual union
+TEST book_count
+[PASS] 3 exact book subcategories, all 224 valid partitions, mismatch/missing/range guards, real zero and 34/34
+[PASS] 617-call sweep (614 items + same-tick triplet), <=8/200ms, complete refresh and mode/generation/build/loading isolation
+TEST flamingo_sync
+[PASS] 35 research reads isolated from progression, exact binary normalization and unknown reset
+[PASS] Fifteen MG keys and fixed GS pairs; four guarded probe-backed trials, missing/range guards and manual union
+[PASS] 36 scan-mode combinations, max 668 reads, <=8/200ms, book triplet intact, toggle/generation/build/loading/API isolation
+TEST exploration_counts
+[PASS] 7.2R eight exploration IDs and pairs, four groups, coherent playlist guard, 681 reads / 86 batches, gates and toggle isolation
+TEST ahol_count
+[PASS] 7.2M Ahol exact category, zero vs unknown, invalid results, gates, 681 reads / 86 batches, independent toggle, stale rejection and no derived marker masks
+10/10 portable C++ tests PASS.
+Loaded Gamersky(ZH): 11 groups, 109 categories, 4652 markers, 36 regions
+Loaded MapGenie(EN): 16 groups, 149 categories, 4256 markers, 112 regions
+CollectiblePilot 7.2D validated MapGenie=479 Gamersky=474
+CollectiblePilot 7.2E locations validated MG=94 GS=89
+CollectiblePilot 7.2F treasures validated MG=41 GS=41
+CollectiblePilot 7.2V flamingos validated MG=15 GS=15
+CollectiblePilot 7.2V explorations validated MG=8 GS=8
+[PASS] Stable-ID localization: MG 4256 titles/3155 descriptions; GS 4652 titles/3709 descriptions. Original titles, fallback, bilingual search, original book name preserved.
+Real data: 3219 manual, 400 group-only, 2 diagnostic, 635 mapped
+Real data: 3614 manual, 411 group-only, 2 diagnostic, 625 mapped
+[PASS] 35 research positives cannot mark or hide any real candidate marker.
+[PASS] 7.2V live category guard suppresses only four new MG/GS pairs; restores on valid snapshot.
+[PASS] Linux shim integration: actual map_data.cpp + both real datasets; all coverage/status, exact source counts, toggle isolation and no progress save

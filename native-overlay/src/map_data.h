@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 #include "config.h"
+#include "collectible_pairs.h"
 
 namespace lmap {
 
@@ -20,6 +21,8 @@ struct Category {
     MapSource source = MapSource::Gamersky;
     std::string name;
     std::wstring wname;
+    std::string nameVi;
+    std::wstring wnameVi;
     uint32_t rgb = 0x38E8FF;
     IconRect iconRect;
     bool enabled = false;
@@ -32,6 +35,8 @@ struct CategoryGroup {
     MapSource source = MapSource::Gamersky;
     std::string name;
     std::wstring wname;
+    std::string nameVi;
+    std::wstring wnameVi;
     uint32_t rgb = 0x38E8FF;
     bool expanded = false;
     std::vector<int> categoryIndices;  // indices into Dataset::categories
@@ -40,6 +45,8 @@ struct CategoryGroup {
 struct RegionLabel {
     std::string name;
     std::wstring wname;
+    std::string nameVi;
+    std::wstring wnameVi;
     double tx = 0.0;
     double ty = 0.0;
 };
@@ -53,8 +60,19 @@ struct Marker {
     std::string title;
     std::wstring wtitle;
     std::string titleLower;
+    std::string titleVi;
+    std::wstring wtitleVi;
     std::string desc;
     std::wstring wdesc;
+    std::string descVi;
+    std::wstring wdescVi;
+
+    const std::wstring& titleFor(UiLanguage language) const {
+        return language == UiLanguage::Vi && !wtitleVi.empty() ? wtitleVi : wtitle;
+    }
+    const std::wstring& descFor(UiLanguage language) const {
+        return language == UiLanguage::Vi && !wdescVi.empty() ? wdescVi : wdesc;
+    }
     double tx = 0.0;       // normalized [0,1] in z=8 tile (127,127)
     double ty = 0.0;
     double wx = 0.0;       // calibrated GTA VI world coords
@@ -88,6 +106,10 @@ struct MarkerRef {
     bool operator!=(const MarkerRef& o) const { return !(*this == o); }
 };
 
+// Coverage describes verified identity binding, not a completion state.
+// "Mapped" may be an offline trial; only the existing positive mask hides markers.
+enum class SyncCoverage { ManualOnly, GroupCountOnly, DiagnosticOnly, Mapped };
+
 class MapDataStore {
 public:
     Dataset gamersky;
@@ -98,6 +120,42 @@ public:
     bool loadAll(const std::filesystem::path& baseDir);
     bool toggleCollected(const MarkerRef& ref);
     bool isCollected(const MarkerRef& ref) const;
+    bool isCollected(const Marker& marker) const;
+    bool isGameCollected(const Marker& marker) const;
+    SyncCoverage syncCoverage(const Marker& marker) const;
+    int pilotEntryFor(const Marker& marker) const;
+    int pilotLocationFor(const Marker& marker) const;
+    unsigned pilotLocationAppliedCount() const noexcept;
+    unsigned pilotGsLocationAppliedCount() const noexcept;
+    bool pilotGsLocationsEnabled() const noexcept { return m_pilotGsLocationsEnabled; }
+    bool setPilotGsLocationsEnabled(bool enabled);
+    pilot::LocationMask pilotLocationValidMask() const noexcept { return m_pilotLocationValidMask; }
+    pilot::LocationMask pilotGsLocationValidMask() const noexcept { return m_pilotGsLocationValidMask; }
+    int pilotTreasureFor(const Marker& marker) const;
+    unsigned pilotTreasureAppliedCount() const noexcept;
+    unsigned pilotGsTreasureAppliedCount() const noexcept;
+    bool pilotGsTreasuresEnabled() const noexcept { return m_pilotGsTreasuresEnabled; }
+    bool setPilotGsTreasuresEnabled(bool enabled);
+    pilot::TreasureMask pilotTreasureValidMask() const noexcept { return m_pilotTreasureValidMask; }
+    pilot::TreasureMask pilotGsTreasureValidMask() const noexcept { return m_pilotGsTreasureValidMask; }
+    int pilotFlamingoFor(const Marker& marker) const;
+    unsigned pilotFlamingoAppliedCount() const noexcept;
+    unsigned pilotGsFlamingoAppliedCount() const noexcept;
+    pilot::FlamingoMask pilotFlamingoValidMask() const noexcept { return m_pilotFlamingoValidMask; }
+    pilot::FlamingoMask pilotGsFlamingoValidMask() const noexcept { return m_pilotGsFlamingoValidMask; }
+    int pilotExplorationFor(const Marker& marker) const;
+    unsigned pilotExplorationAppliedCount() const noexcept;
+    unsigned pilotGsExplorationAppliedCount() const noexcept;
+    pilot::ExplorationMask pilotExplorationValidMask() const noexcept { return m_pilotExplorationValidMask; }
+    pilot::ExplorationMask pilotGsExplorationValidMask() const noexcept { return m_pilotGsExplorationValidMask; }
+    bool applyPilotSnapshot(const pilot::Snapshot& snapshot);
+    const pilot::Snapshot& pilotSnapshot() const noexcept { return m_pilot; }
+    unsigned pilotAppliedCount() const noexcept;
+    unsigned pilotGamerskyAppliedCount() const noexcept;
+    bool pilotGamerskyEnabled() const noexcept { return m_pilotGamerskyEnabled; }
+    bool setPilotGamerskyEnabled(bool enabled);
+    pilot::Mask pilotGamerskyValidMask() const noexcept { return m_pilotGamerskyValidMask; }
+    pilot::Mask pilotValidMask() const noexcept { return m_pilotValidMask; }
 
     const Dataset& datasetFor(MapSource src) const {
         return src == MapSource::MapGenie ? mapgenie : gamersky;
@@ -121,6 +179,26 @@ public:
 
 private:
     mutable std::mutex m_saveMtx;
+    pilot::Snapshot m_pilot{};
+    pilot::Mask m_pilotValidMask{};
+    pilot::Mask m_pilotGamerskyValidMask{};
+    bool m_pilotGamerskyEnabled = false;
+    pilot::LocationMask m_pilotLocationValidMask{};
+    pilot::LocationMask m_pilotGsLocationValidMask{};
+    bool m_pilotGsLocationsEnabled = false;
+    void validateLocationMappings();
+    pilot::TreasureMask m_pilotTreasureValidMask{};
+    pilot::TreasureMask m_pilotGsTreasureValidMask{};
+    bool m_pilotGsTreasuresEnabled = false;
+    void validateTreasureMappings();
+    pilot::FlamingoMask m_pilotFlamingoValidMask{};
+    pilot::FlamingoMask m_pilotGsFlamingoValidMask{};
+    void validateFlamingoMappings();
+    pilot::ExplorationMask m_pilotExplorationValidMask{};
+    pilot::ExplorationMask m_pilotGsExplorationValidMask{};
+    void validateExplorationMappings();
+    void validatePilotMappings();
+    void recountPilotEffective();
 };
 
 }  // namespace lmap

@@ -14,6 +14,8 @@
 #include "shared_state.h"
 #include "tile_manager.h"
 #include "ui_renderer.h"
+#include "wheel_diagnostics.h"
+#include "mouse_drag_win32.h"
 
 namespace lmap {
 
@@ -37,6 +39,12 @@ private:
     HWND findGameWindow() const;
     void syncToGameWindow();
     void setMenuMode(bool open);
+    void publishWheelState();
+    void startWheelDiagnostics();
+    void endWheelDiagnostics();
+    void pollWheelDiagnostics();
+    void syncWheelDiagnostics();
+    void recordDragResult(const DragRouteResult& result);
 
     static LRESULT CALLBACK wndProcStatic(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     LRESULT wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -72,6 +80,11 @@ private:
     IconAtlasManager m_icons;
     UiRenderer m_ui;
     InputController m_input;
+    WheelDiagnostics m_wheelDiagnostics;
+    MouseDragRelay m_dragRelay;
+    DiagChordEdge m_diagSessionChord, m_diagHideChord, m_diagMarkerChord;
+    bool m_lastDiagMarkers = true;
+    bool m_lastDiagMapActive = false;
 
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_cleanupDone{true};

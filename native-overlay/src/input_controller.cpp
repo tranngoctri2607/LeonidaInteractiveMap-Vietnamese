@@ -1,5 +1,6 @@
 #include "input_controller.h"
 #include "vicehook_dyn.h"
+#include <cwchar>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -16,7 +17,34 @@ inline bool isEn(const OverlayAppState& st) {
 }
 
 inline const wchar_t* tr(const OverlayAppState& st, const wchar_t* en, const wchar_t* zh) {
-    return isEn(st) ? en : zh;
+    if (st.cfg.uiLanguage == UiLanguage::En) return en;
+    if (st.cfg.uiLanguage == UiLanguage::Vi) {
+        struct Translation { const wchar_t* source; const wchar_t* vi; };
+        static const Translation translations[] = {
+            {L"Motion sync delay: %d ms (pins ahead: ], behind: [)", L"Độ trễ đồng bộ: %d ms (điểm đi trước: ], đi sau: [)"},
+            {L"✓ Collected: ", L"✓ Đã thu thập: "}, {L"Unmarked: ", L"Đã bỏ đánh dấu: "},
+            {L"⚡ Teleporting to: ", L"⚡ Đang dịch chuyển đến: "},
+            {L"Data Source: Gamersky (ZH)", L"Nguồn dữ liệu: Gamersky (tiếng Trung)"},
+            {L"Data Source: MapGenie (EN)", L"Nguồn dữ liệu: MapGenie (tiếng Anh)"},
+            {L"Data Source: Gamersky + MapGenie (Merged)", L"Nguồn dữ liệu: Gộp Gamersky + MapGenie"},
+            {L"Preset applied: Core Collectibles", L"Đã áp dụng bộ lọc: Vật phẩm thiết yếu"},
+            {L"All marker categories enabled", L"Đã bật tất cả danh mục địa điểm"},
+            {L"All markers hidden", L"Đã ẩn tất cả địa điểm"},
+            {L"Hiding collected markers", L"Đang ẩn các địa điểm đã thu thập"},
+            {L"Showing collected markers", L"Đang hiển thị cả địa điểm đã thu thập"},
+            {L"⊕ Offset aligned to current player position & saved", L"⊕ Đã căn chỉnh tọa độ theo vị trí người chơi và lưu"},
+            {L"Enter gameplay and select a marker first", L"Hãy vào trò chơi và chọn một địa điểm trước"},
+            {L"Native Map Overlay: ON", L"Lớp phủ bản đồ gốc: ĐÃ BẬT"},
+            {L"Native Map Overlay: HIDDEN", L"Lớp phủ bản đồ gốc: ĐÃ ẨN"},
+            {L"Nearby Collectibles HUD: ON", L"Thông báo vật phẩm gần đây: ĐÃ BẬT"},
+            {L"Nearby Collectibles HUD: OFF", L"Thông báo vật phẩm gần đây: ĐÃ TẮT"},
+            {L"Reset world offset (0, 0) & sync delay (40ms)", L"Đã đặt lại độ lệch tọa độ (0, 0) và độ trễ đồng bộ (40 ms)"},
+        };
+        for (const auto& item : translations) {
+            if (std::wcscmp(en, item.source) == 0) return item.vi;
+        }
+    }
+    return zh;
 }
 
 constexpr float kRowH = 31.0f;
@@ -45,12 +73,14 @@ MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float
 }
 
 void InputController::nudgeSyncDelay(OverlayAppState& st, int steps) {
-    if (steps == 0) return;
+    if (steps == 0 || !st.wheelDiag.allowPersistentActions()) return;
     st.cfg.syncDelayMs = std::clamp(st.cfg.syncDelayMs + steps * 5, -50, 150);
     st.saveConfig();
     wchar_t buf[160];
     if (isEn(st)) {
         std::swprintf(buf, 160, L"Motion sync delay: %d ms (pins ahead: ], behind: [)", st.cfg.syncDelayMs);
+    } else if (st.cfg.uiLanguage == UiLanguage::Vi) {
+        std::swprintf(buf, 160, L"Độ trễ đồng bộ: %d ms (điểm đi trước: ], đi sau: [)", st.cfg.syncDelayMs);
     } else {
         std::swprintf(buf, 160, L"移动同步延迟补偿: %d ms（点位超前按 ]，落后按 [）", st.cfg.syncDelayMs);
     }
@@ -58,39 +88,85 @@ void InputController::nudgeSyncDelay(OverlayAppState& st, int steps) {
 }
 
 void InputController::performQuickCollect(OverlayAppState& st) {
+    if (!st.wheelDiag.allowPersistentActions()) return;
     MarkerRef target = st.activeDetailMarker();
     if (!target.valid()) return;
     bool nowC = st.data.toggleCollected(target);
+    st.searchDirty = true;
     const Marker* m = st.data.getMarker(target);
     std::wstring prefix = nowC ? tr(st, L"✓ Collected: ", L"✓ 已标记收集: ")
                                : tr(st, L"Unmarked: ", L"已取消收集: ");
-    std::wstring msg = prefix + (m ? m->wtitle : L"");
+    if (m && st.data.isGameCollected(*m)) {
+        prefix = st.cfg.uiLanguage == UiLanguage::Vi
+            ? (nowC ? L"Đã thêm dấu tay (game đã thu thập): " : L"Đã bỏ dấu tay (game vẫn thu thập): ")
+            : st.cfg.uiLanguage == UiLanguage::En
+                ? (nowC ? L"Manual mark added (game collected): " : L"Manual mark removed (game collected): ")
+                : (nowC ? L"已手动标记（游戏已收集）: " : L"已取消手动标记（游戏已收集）: ");
+    }
+    std::wstring msg = prefix + (m ? m->titleFor(st.cfg.uiLanguage) : L"");
     st.showToast(msg, 2.2);
     vh::notify(MapDataStore::wideToUtf8(msg));
 }
 
 void InputController::performQuickTeleport(OverlayAppState& st, SharedBridge& bridge) {
+    if (!st.wheelDiag.allowPersistentActions()) return;
     MarkerRef target = st.activeDetailMarker();
     if (!target.valid()) return;
     if (const Marker* m = st.data.getMarker(target)) {
         double wx = 0.0, wy = 0.0;
         st.markerWorldPos(*m, wx, wy);
         bridge.requestTeleport(wx, wy, m->title);
-        st.showToast(std::wstring(tr(st, L"⚡ Teleporting to: ", L"⚡ 正在传送: ")) + m->wtitle, 2.5);
+        st.showToast(std::wstring(tr(st, L"⚡ Teleporting to: ", L"⚡ 正在传送: ")) + m->titleFor(st.cfg.uiLanguage), 2.5);
         if (st.menuOpen && m_onToggleMenu) m_onToggleMenu(false);
     }
 }
 
 void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int btnId, int dir) {
+    // Diagnostic session allows navigation and temporary display tests but
+    // never mutates Config or progress. Normal actions resume on session end.
+    if (st.wheelDiag.active) {
+        switch (btnId) {
+        case SET_OVERLAY_ENABLED:
+            st.wheelDiag.toggleMarkers();
+            return;
+        case BTN_CLOSE_MENU:
+        case BTN_TAB_FILTERS:
+        case BTN_TAB_SEARCH:
+        case BTN_TAB_SETTINGS:
+        case BTN_SEARCH_BOX:
+        case BTN_SEARCH_CLEAR:
+        case BTN_QUICK_TAG_0:
+        case BTN_QUICK_TAG_1:
+        case BTN_QUICK_TAG_2:
+        case BTN_QUICK_TAG_3:
+        case BTN_QUICK_TAG_4:
+        case BTN_DETAIL_UNPIN:
+            break;
+        default:
+            return;
+        }
+    }
     switch (btnId) {
         case BTN_CLOSE_MENU:
             if (m_onToggleMenu) m_onToggleMenu(false);
             break;
         case BTN_LANG_TOGGLE:
         case SET_UI_LANGUAGE:
-            st.cfg.uiLanguage = (st.cfg.uiLanguage == UiLanguage::En) ? UiLanguage::Zh : UiLanguage::En;
+            if (st.cfg.uiLanguage == UiLanguage::En) {
+                st.cfg.uiLanguage = UiLanguage::Zh;
+            } else if (st.cfg.uiLanguage == UiLanguage::Zh) {
+                st.cfg.uiLanguage = UiLanguage::Vi;
+            } else {
+                st.cfg.uiLanguage = UiLanguage::En;
+            }
             st.saveConfig();
-            st.showToast(isEn(st) ? L"UI Language: English" : L"界面语言: 简体中文");
+            if (st.cfg.uiLanguage == UiLanguage::En) {
+                st.showToast(L"UI Language: English");
+            } else if (st.cfg.uiLanguage == UiLanguage::Vi) {
+                st.showToast(L"Ngôn ngữ giao diện: Tiếng Việt");
+            } else {
+                st.showToast(L"界面语言: 简体中文");
+            }
             break;
         case BTN_TAB_FILTERS:
             st.activeTab = MenuTab::Filters;
@@ -170,7 +246,8 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case BTN_QUICK_TAG_3:
         case BTN_QUICK_TAG_4: {
             int idx = btnId - BTN_QUICK_TAG_0;
-            bool useEnTags = (st.cfg.source == MapSource::MapGenie) || (st.cfg.source == MapSource::Both && isEn(st));
+            bool useEnTags = (st.cfg.source == MapSource::MapGenie)
+                || (st.cfg.source == MapSource::Both && st.cfg.uiLanguage != UiLanguage::Zh);
             st.searchW = useEnTags ? kQuickSearchTagsEn[idx] : kQuickSearchTagsZh[idx];
             st.searchDirty = true;
             st.listScroll = 0.0f;
@@ -200,6 +277,201 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
                 st.showToast(tr(st, L"Enter gameplay and select a marker first",
                                     L"请先进入游戏并选中一个点位"));
             }
+            break;
+        }
+        case SET_GAME_SYNC_PILOT: {
+            const bool enable = !bridge.collectiblePilot.read().enabled();
+            st.updatePilot(bridge.collectiblePilot.setEnabled(enable));
+            st.showToast(st.cfg.uiLanguage == UiLanguage::Vi
+                ? (enable ? L"7.2V: bật thử đồng bộ game (chỉ đọc)" : L"7.2V: tắt đồng bộ game")
+                : st.cfg.uiLanguage == UiLanguage::En
+                    ? (enable ? L"7.2V: read-only game pilot enabled" : L"7.2V: game pilot disabled")
+                    : (enable ? L"7.2V: 只读游戏同步试验已开启" : L"7.2V: 游戏同步试验已关闭"));
+            break;
+        }
+        case SET_GAME_SYNC_ALL_SUPPORTED: {
+            st.updatePilot(bridge.collectiblePilot.enableAllSupported());
+            st.data.setPilotGamerskyEnabled(true);
+            st.data.setPilotGsLocationsEnabled(true);
+            st.data.setPilotGsTreasuresEnabled(true);
+            st.searchDirty = true;
+            if (st.cfg.hideCollected && st.data.isCollected(st.hoveredMarker)) st.hoveredMarker = {};
+            const auto lang = st.cfg.uiLanguage;
+            st.showToast(lang == UiLanguage::Vi ? L"Đã bật mọi nhóm hỗ trợ (thử); điểm chưa có ánh xạ vẫn thủ công" :
+                lang == UiLanguage::En ? L"All supported trial groups enabled; unmapped markers stay manual" :
+                L"已启用所有支持的试验组；无映射点位仍手动标记");
+            break;
+        }
+        case SET_GAME_SYNC_EXPANDED: {
+            const auto current = bridge.collectiblePilot.read();
+            if (!current.enabled()) {
+                st.showToast(st.cfg.uiLanguage == UiLanguage::Vi ? L"Bật đồng bộ game trước" : L"Enable game sync first");
+                break;
+            }
+            st.updatePilot(bridge.collectiblePilot.setExpanded(!current.expanded));
+            st.showToast(st.cfg.uiLanguage == UiLanguage::Vi
+                ? (!current.expanded ? L"Mở rộng thử: 479 ánh xạ, chưa xác minh hết" : L"Chỉ 3 thẻ đã xác minh")
+                : (!current.expanded ? L"Trial: 479 mappings, not fully verified" : L"Verified 3 cards only"));
+            break;
+        }
+        case SET_GAME_SYNC_GAMERSKY: {
+            const auto& current = st.data.pilotSnapshot();
+            const auto lang = st.cfg.uiLanguage;
+            if (!current.enabled() || !current.expanded) {
+                st.showToast(lang == UiLanguage::Vi ? L"Bật đồng bộ và mở rộng 479 thẻ trước" :
+                    lang == UiLanguage::En ? L"Enable sync and 479-card expansion first" : L"请先开启同步和479张卡扩展");
+                break;
+            }
+            if (st.data.setPilotGamerskyEnabled(!st.data.pilotGamerskyEnabled())) {
+                st.searchDirty = true;
+                if (st.cfg.hideCollected && st.data.isCollected(st.hoveredMarker)) st.hoveredMarker = {};
+                const bool on = st.data.pilotGamerskyEnabled();
+                st.showToast(lang == UiLanguage::Vi ? (on ? L"Gamersky thử 474 cặp, dùng chung dữ liệu game" : L"Tắt đồng bộ Gamersky") :
+                    lang == UiLanguage::En ? (on ? L"Gamersky trial: 474 pairs, shared game data" : L"Gamersky sync off") :
+                    (on ? L"游民试验：474对，共享游戏数据" : L"关闭游民同步"));
+            }
+            break;
+        }
+        case SET_GAME_SYNC_LOCATIONS: {
+            const auto current = bridge.collectiblePilot.read();
+            const auto lang = st.cfg.uiLanguage;
+            if (!current.enabled()) {
+                st.showToast(lang == UiLanguage::Vi ? L"Bật đồng bộ game trước" :
+                    lang == UiLanguage::En ? L"Enable game sync first" : L"请先开启游戏同步");
+                break;
+            }
+            const auto mode = pilot::nextLocationMode(current.locationMode);
+            st.updatePilot(bridge.collectiblePilot.setLocationMode(mode));
+            if (mode == pilot::LocationMode::Verified)
+                st.showToast(lang == UiLanguage::Vi ? L"Địa điểm: chỉ Badger đã xác minh" :
+                    lang == UiLanguage::En ? L"Locations: verified Badger only" : L"地点：仅已验证的Badger");
+            else if (mode == pilot::LocationMode::Trial)
+                st.showToast(lang == UiLanguage::Vi ? L"Thử 94 địa điểm MG, đang quét lại" :
+                    lang == UiLanguage::En ? L"Trial 94 MG locations, rescanning" : L"试验94个MG地点，重新扫描");
+            else st.showToast(lang == UiLanguage::Vi ? L"Tắt đồng bộ địa điểm" :
+                    lang == UiLanguage::En ? L"Location sync off" : L"地点同步已关闭");
+            break;
+        }
+        case SET_GAME_SYNC_GS_LOCATIONS: {
+            const auto lang = st.cfg.uiLanguage;
+            if (!pilot::allowGamerskyLocations(st.data.pilotSnapshot(), true)) {
+                st.showToast(lang == UiLanguage::Vi ? L"Chọn địa điểm 94 thử trước" :
+                    lang == UiLanguage::En ? L"Enable 94-location trial first" : L"请先开启94地点试验");
+                break;
+            }
+            if (st.data.setPilotGsLocationsEnabled(!st.data.pilotGsLocationsEnabled())) {
+                st.searchDirty = true;
+                if (st.cfg.hideCollected && st.data.isCollected(st.hoveredMarker)) st.hoveredMarker = {};
+                const bool on = st.data.pilotGsLocationsEnabled();
+                st.showToast(lang == UiLanguage::Vi ? (on ? L"GS: thử 89 cặp địa điểm" : L"Tắt đồng bộ địa điểm GS") :
+                    lang == UiLanguage::En ? (on ? L"GS: trial 89 location pairs" : L"GS location sync off") :
+                    (on ? L"游民：试验89对地点" : L"关闭游民地点同步"));
+            }
+            break;
+        }
+        case SET_GAME_SYNC_TREASURES: {
+            const auto current = bridge.collectiblePilot.read();
+            const auto lang = st.cfg.uiLanguage;
+            if (!current.enabled()) {
+                st.showToast(lang == UiLanguage::Vi ? L"Bật đồng bộ game trước" :
+                    lang == UiLanguage::En ? L"Enable game sync first" : L"请先开启游戏同步");
+                break;
+            }
+            const auto mode = pilot::nextTreasureMode(current.treasureMode);
+            st.updatePilot(bridge.collectiblePilot.setTreasureMode(mode));
+            if (mode == pilot::TreasureMode::Seeds)
+                st.showToast(lang == UiLanguage::Vi ? L"Kho báu: 2 mẫu đã đọc được 1" :
+                    lang == UiLanguage::En ? L"Treasures: 2 positive samples" : L"宝藏：2个实测样本");
+            else if (mode == pilot::TreasureMode::Trial)
+                st.showToast(lang == UiLanguage::Vi ? L"Thử 41 kho báu MG, đang quét lại" :
+                    lang == UiLanguage::En ? L"Trial 41 MG treasures, rescanning" : L"试验41个MG宝藏，重新扫描");
+            else st.showToast(lang == UiLanguage::Vi ? L"Tắt đồng bộ kho báu" :
+                    lang == UiLanguage::En ? L"Treasure sync off" : L"宝藏同步已关闭");
+            break;
+        }
+        case SET_GAME_SYNC_GS_TREASURES: {
+            const auto lang = st.cfg.uiLanguage;
+            if (!pilot::allowGamerskyTreasures(st.data.pilotSnapshot(), true)) {
+                st.showToast(lang == UiLanguage::Vi ? L"Chọn kho báu 41 thử trước" :
+                    lang == UiLanguage::En ? L"Enable 41-treasure trial first" : L"请先开启41宝藏试验");
+                break;
+            }
+            if (st.data.setPilotGsTreasuresEnabled(!st.data.pilotGsTreasuresEnabled())) {
+                st.searchDirty = true;
+                if (st.cfg.hideCollected && st.data.isCollected(st.hoveredMarker)) st.hoveredMarker = {};
+                const bool on = st.data.pilotGsTreasuresEnabled();
+                st.showToast(lang == UiLanguage::Vi ? (on ? L"GS: thử 41 cặp kho báu" : L"Tắt đồng bộ kho báu GS") :
+                    lang == UiLanguage::En ? (on ? L"GS: trial 41 treasure pairs" : L"GS treasure sync off") :
+                    (on ? L"游民：试验41对宝藏" : L"关闭游民宝藏同步"));
+            }
+            break;
+        }
+        case SET_GAME_SYNC_BOOK_COUNT: {
+            const auto current = bridge.collectiblePilot.read();
+            const auto lang = st.cfg.uiLanguage;
+            if (!current.enabled()) {
+                st.showToast(lang == UiLanguage::Vi ? L"Bật đồng bộ game trước" :
+                    lang == UiLanguage::En ? L"Enable game sync first" : L"请先开启游戏同步");
+                break;
+            }
+            const bool on = !current.bookCountEnabled;
+            st.updatePilot(bridge.collectiblePilot.setBookCountEnabled(on));
+            st.showToast(lang == UiLanguage::Vi ?
+                (on ? L"Sách và Đổi sách: chỉ đọc tổng từng nhóm, không tự ẩn điểm" : L"Tắt bộ đếm sách") :
+                lang == UiLanguage::En ?
+                (on ? L"Books and swaps: counts only, no automatic marker hiding" : L"Book counter off") :
+                (on ? L"书籍和换书：仅计数，不自动隐藏点位" : L"关闭书籍计数"));
+            break;
+        }
+        case SET_GAME_SYNC_FLAMINGOS: {
+            const auto current = bridge.collectiblePilot.read();
+            const auto lang = st.cfg.uiLanguage;
+            if (!current.enabled()) {
+                st.showToast(lang == UiLanguage::Vi ? L"Bật đồng bộ game trước" :
+                    lang == UiLanguage::En ? L"Enable game sync first" : L"请先开启游戏同步");
+                break;
+            }
+            const bool on = !current.flamingoEnabled;
+            st.updatePilot(bridge.collectiblePilot.setFlamingoEnabled(on));
+            st.showToast(lang == UiLanguage::Vi ?
+                (on ? L"Hồng hạc: đọc tổng và " + std::to_wstring(pilot::kFlamingos.size()) + L" mẫu MG (thử)" : L"Tắt đồng bộ hồng hạc") :
+                lang == UiLanguage::En ?
+                (on ? L"Flamingos: total and " + std::to_wstring(pilot::kFlamingos.size()) + L" MG samples (trial)" : L"Flamingo sync off") :
+                (on ? L"火烈鸟：总数和" + std::to_wstring(pilot::kFlamingos.size()) + L"个MG样本（试验）" : L"关闭火烈鸟同步"));
+            break;
+        }
+        case SET_GAME_SYNC_EXPLORATION_COUNTS: {
+            const auto current = bridge.collectiblePilot.read();
+            const auto lang = st.cfg.uiLanguage;
+            if (!current.enabled()) {
+                st.showToast(lang == UiLanguage::Vi ? L"Bật đồng bộ game trước" :
+                    lang == UiLanguage::En ? L"Enable game sync first" : L"请先开启游戏同步");
+                break;
+            }
+            const bool on = !current.explorationCountsEnabled;
+            st.updatePilot(bridge.collectiblePilot.setExplorationCountsEnabled(on));
+            st.showToast(lang == UiLanguage::Vi ?
+                (on ? L"Khám phá: đọc tổng và 2 điểm đã kiểm tra" : L"Tắt bộ đếm khám phá") :
+                lang == UiLanguage::En ?
+                (on ? L"Exploration: group counts and 2 reviewed samples" : L"Exploration counters off") :
+                (on ? L"探索：组计数和2个已核实样本" : L"关闭探索计数"));
+            break;
+        }
+        case SET_GAME_SYNC_AHOL: {
+            const auto current = bridge.collectiblePilot.read();
+            const auto lang = st.cfg.uiLanguage;
+            if (!current.enabled()) {
+                st.showToast(lang == UiLanguage::Vi ? L"Bật đồng bộ game trước" :
+                    lang == UiLanguage::En ? L"Enable game sync first" : L"请先开启游戏同步");
+                break;
+            }
+            const bool on = !current.aholEnabled;
+            st.updatePilot(bridge.collectiblePilot.setAholEnabled(on));
+            st.showToast(lang == UiLanguage::Vi ?
+                (on ? L"Ahol: chỉ đọc tổng thử nghiệm" : L"Tắt bộ đếm Ahol") :
+                lang == UiLanguage::En ?
+                (on ? L"Ahol: trial group count only" : L"Ahol counter off") :
+                (on ? L"Ahol：仅试验组计数" : L"关闭Ahol计数"));
             break;
         }
         case SET_OVERLAY_ENABLED:
@@ -300,9 +572,11 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
             st.pinnedMarker = row.markerRef;
             st.detailScroll = 0.0f;
             if (isEn(st)) {
-                st.showToast(L"Pinned: " + m->wtitle + L" (view details on right or press G to teleport)", 2.5);
+                st.showToast(L"Pinned: " + m->titleFor(st.cfg.uiLanguage) + L" (view details on right or press G to teleport)", 2.5);
+            } else if (st.cfg.uiLanguage == UiLanguage::Vi) {
+                st.showToast(L"Đã ghim: " + m->titleFor(st.cfg.uiLanguage) + L" (xem thông tin bên phải hoặc nhấn G để dịch chuyển)", 2.5);
             } else {
-                st.showToast(L"已锁定点位: " + m->wtitle + L"（可在右侧查看攻略或按 G 传送）", 2.5);
+                st.showToast(L"已锁定点位: " + m->titleFor(st.cfg.uiLanguage) + L"（可在右侧查看攻略或按 G 传送）", 2.5);
             }
         }
     } else if (row.kind == MenuListRow::Kind::SettingItem) {
@@ -352,7 +626,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     bool ourProcFg = (fgPid == GetCurrentProcessId());
 
     // 2. Track live OS mouse hover over GTA VI's native world map EVEN WHILE CLICK-THROUGH!
-    if (ourProcFg && st.nativeMap.active && st.cfg.overlayEnabled && !st.menuOpen && gameHwnd) {
+    if (ourProcFg && st.nativeMap.active && st.markersEnabled() && !st.menuOpen && gameHwnd) {
         POINT pt{};
         if (GetCursorPos(&pt) && ScreenToClient(gameHwnd, &pt)) {
             st.mouseX = static_cast<float>(pt.x) * (96.0f / dpi);

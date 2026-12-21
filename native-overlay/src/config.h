@@ -17,11 +17,15 @@ enum class MapSource : int {
 enum class UiLanguage : int {
     Zh = 0,  // 简体中文
     En = 1,  // English
+    Vi = 2,  // Tiếng Việt
 };
 
 inline UiLanguage detectSystemUiLanguage() {
     LANGID lang = GetUserDefaultUILanguage();
-    return (PRIMARYLANGID(lang) == LANG_CHINESE) ? UiLanguage::Zh : UiLanguage::En;
+    const WORD primary = PRIMARYLANGID(lang);
+    if (primary == LANG_CHINESE) return UiLanguage::Zh;
+    if (primary == LANG_VIETNAMESE) return UiLanguage::Vi;
+    return UiLanguage::En;
 }
 
 struct Config {
@@ -37,7 +41,7 @@ struct Config {
 
     // Overlay display & motion-sync settings
     UiLanguage uiLanguage  = detectSystemUiLanguage();
-    MapSource source       = (detectSystemUiLanguage() == UiLanguage::En) ? MapSource::MapGenie : MapSource::Gamersky;
+    MapSource source       = (detectSystemUiLanguage() == UiLanguage::Zh) ? MapSource::Gamersky : MapSource::MapGenie;
     bool overlayEnabled    = true;
     bool showDetailOnHover = true;
     bool hideCollected     = false;
@@ -53,7 +57,7 @@ struct Config {
     Calibration cal;
 
     void parseKeys();
-    bool load(const std::filesystem::path& iniPath);
+    bool load(const std::filesystem::path& iniPath, bool createIfMissing = true);
     bool save(const std::filesystem::path& iniPath) const;
 
     static UINT parseKeyName(const std::string& name, UINT fallback);

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <mutex>
 #include <string>
+#include "collectible_pilot.h"
 
 namespace lmap {
 
@@ -30,6 +31,8 @@ struct TeleportRequest {
 struct SharedBridge {
     void* gameBase = nullptr;
     uint32_t gameVersion = 0;
+
+    pilot::Channel collectiblePilot;
 
     std::mutex telemetryMtx;
     PlayerTelemetry telemetry;

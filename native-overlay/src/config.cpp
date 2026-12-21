@@ -60,11 +60,11 @@ void Config::parseKeys() {
     quickTeleportKey = parseKeyName(quickTeleportKeyName, 'G');
 }
 
-bool Config::load(const std::filesystem::path& iniPath) {
+bool Config::load(const std::filesystem::path& iniPath, bool createIfMissing) {
     parseKeys();
     std::ifstream f(iniPath);
     if (!f.is_open()) {
-        save(iniPath);
+        if (createIfMissing) save(iniPath);
         return false;
     }
     std::string line;
@@ -84,6 +84,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
             std::string l = toLower(v);
             if (l == "en" || l == "english") uiLanguage = UiLanguage::En;
             else if (l == "zh" || l == "cn" || l == "chinese") uiLanguage = UiLanguage::Zh;
+            else if (l == "vi" || l == "vietnamese" || l == "tieng viet") uiLanguage = UiLanguage::Vi;
         } else if (k == "source") {
             std::string l = toLower(v);
             if (l == "mapgenie" || l == "en") source = MapSource::MapGenie;
@@ -146,7 +147,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "quick_teleport_key=" << quickTeleportKeyName << "\n\n";
 
     f << "[overlay]\n";
-    f << "ui_language=" << (uiLanguage == UiLanguage::En ? "en" : "zh") << "\n";
+    f << "ui_language=" << (uiLanguage == UiLanguage::Vi ? "vi" : (uiLanguage == UiLanguage::En ? "en" : "zh")) << "\n";
     f << "source=" << srcStr << "\n";
     f << "overlay_enabled=" << (overlayEnabled ? 1 : 0) << "\n";
     f << "show_detail_on_hover=" << (showDetailOnHover ? 1 : 0) << "\n";

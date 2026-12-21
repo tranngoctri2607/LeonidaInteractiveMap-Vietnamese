@@ -19,6 +19,8 @@ private:
     void renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                              const PlayerTelemetry& tel);
     void renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& st);
+    void renderPilotBadge(ID2D1DeviceContext* dc, OverlayAppState& st);
+    void renderDiagnosticBadge(ID2D1DeviceContext* dc, OverlayAppState& st);
     void renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                            const PlayerTelemetry& tel);
     void renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,

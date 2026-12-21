@@ -1,5 +1,6 @@
 #include "overlay_window.h"
 #include "vicehook_dyn.h"
+#include "wheel_forward_win32.h"
 #include <windowsx.h>
 #include <algorithm>
 #include <chrono>
@@ -50,7 +51,7 @@ void OverlayWindow::start(HINSTANCE hInst, const std::filesystem::path& baseDir,
     m_bridge = bridge;
     m_state.baseDir = baseDir;
     m_state.iniPath = baseDir / "LeonidaNativeMap.ini";
-    m_state.cfg.load(m_state.iniPath);
+    m_state.cfg.load(m_state.iniPath); // normal mode: preserve existing INI, create only if missing
 
     m_cleanupDone.store(false, std::memory_order_release);
     m_thread = std::thread([this]() { threadMain(); });
@@ -229,14 +230,118 @@ void OverlayWindow::releaseGraphics() {
     m_d3dDevice.Reset();
 }
 
+void OverlayWindow::publishWheelState() {
+    m_wheelDiagnostics.publish(m_gameHwnd, m_hwnd, m_state.menuOpen,
+        m_state.markersEnabled(), m_state.cfg.overlayEnabled, m_state.wheelDiag.hidden,
+        m_state.nativeMap.active);
+}
+
+void OverlayWindow::startWheelDiagnostics() {
+    if (m_state.wheelDiag.active) return;
+    if (!m_wheelDiagnostics.start(m_state.baseDir)) {
+        vh::log("Wheel diagnostics: cannot open trace file; session not enabled");
+        return;
+    }
+    m_state.wheelDiag.begin(m_state.cfg.overlayEnabled);
+    m_lastDiagMarkers = m_state.markersEnabled();
+    m_lastDiagMapActive = m_state.nativeMap.active;
+    publishWheelState();
+    m_wheelDiagnostics.attachGameThread(m_gameHwnd);
+    m_wheelDiagnostics.snapshot("session_started");
+    vh::log("Module 7.1C input diagnostics active: Ctrl+Shift+F7 session, F8 hide, F9 markers");
+}
+
+void OverlayWindow::endWheelDiagnostics() {
+    if (!m_state.wheelDiag.active) return;
+    m_wheelDiagnostics.snapshot("session_ending");
+    m_wheelDiagnostics.stop();
+    m_state.wheelDiag.end(); // restores configured marker mode without writing it
+    syncToGameWindow();
+    vh::log("Module 7.1C input diagnostics stopped; normal controls restored");
+}
+
+void OverlayWindow::pollWheelDiagnostics() {
+    DWORD pid = 0;
+    HWND fg = GetForegroundWindow();
+    if (fg) GetWindowThreadProcessId(fg, &pid);
+    const bool inGame = pid == GetCurrentProcessId() && m_gameHwnd && !IsIconic(m_gameHwnd);
+    const auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
+    const bool modifier = down(VK_CONTROL) && down(VK_SHIFT);
+    // Use a separate edge detector so restore also works when the HWND is hidden.
+    const bool session = m_diagSessionChord.poll(modifier && down(VK_F7), inGame);
+    const bool hide = m_diagHideChord.poll(modifier && down(VK_F8), inGame);
+    const bool markers = m_diagMarkerChord.poll(modifier && down(VK_F9), inGame);
+    if (session) {
+        if (m_state.wheelDiag.active) endWheelDiagnostics();
+        else startWheelDiagnostics();
+        return;
+    }
+    if (!m_state.wheelDiag.active) return;
+    if (hide) {
+        m_wheelDiagnostics.snapshot("hide_toggle_before");
+        if (!m_state.wheelDiag.hidden && m_state.menuOpen) setMenuMode(false);
+        m_state.wheelDiag.toggleHidden();
+        publishWheelState();
+        if (m_state.wheelDiag.hidden && m_hwnd) {
+            recordDragResult(m_dragRelay.cancel());
+            // Entire HWND, not just markers/alpha. Hidden HWNDs never forward wheel input.
+            ShowWindow(m_hwnd, SW_HIDE);
+            m_visible = IsWindowVisible(m_hwnd) != FALSE;
+            m_state.visiblePins.clear();
+            m_state.buttons.clear();
+        }
+        syncToGameWindow();
+        publishWheelState();
+        m_wheelDiagnostics.snapshot(m_state.wheelDiag.hidden ? "forced_hide" : "forced_restore");
+    }
+    if (markers) {
+        m_state.wheelDiag.toggleMarkers();
+        publishWheelState();
+    }
+}
+
+void OverlayWindow::syncWheelDiagnostics() {
+    publishWheelState();
+    if (!m_wheelDiagnostics.active()) return;
+    m_wheelDiagnostics.attachGameThread(m_gameHwnd);
+    const bool markers = m_state.markersEnabled();
+    if (markers != m_lastDiagMarkers) {
+        m_lastDiagMarkers = markers;
+        m_wheelDiagnostics.snapshot("markers_changed");
+    }
+    if (m_state.nativeMap.active != m_lastDiagMapActive) {
+        m_lastDiagMapActive = m_state.nativeMap.active;
+        m_wheelDiagnostics.snapshot("native_map_changed");
+    }
+    m_wheelDiagnostics.tick();
+}
+
+void OverlayWindow::recordDragResult(const DragRouteResult& result) {
+    if (result.handedOff) m_wheelDiagnostics.snapshot("drag_native_capture_handoff");
+    else if (result.message) {
+        m_wheelDiagnostics.forwardResult(result.target, result.message, result.wp, result.lp, result.result);
+        // A failed transport during an owned gesture must not leave it latched.
+        if (result.result.status == WheelForwardStatus::Failed && result.message != WM_CANCELMODE) {
+            const auto cleanup = m_dragRelay.cancel();
+            if (cleanup.message) m_wheelDiagnostics.forwardResult(
+                cleanup.target, cleanup.message, cleanup.wp, cleanup.lp, cleanup.result);
+        }
+    }
+}
+
 void OverlayWindow::setMenuMode(bool open) {
+    if (open && !m_state.wheelDiag.allowMenuOpen()) return;
     if (m_state.menuOpen == open) return;
+    if (open) recordDragResult(m_dragRelay.cancel());
+    publishWheelState();
+    m_wheelDiagnostics.snapshot(open ? "menu_open_before" : "menu_close_before");
     m_state.menuOpen = open;
     m_state.searchFocused = false;
     if (m_bridge) {
         m_bridge->menuOpen.store(open, std::memory_order_release);
     }
 
+    publishWheelState();
     if (!m_hwnd) return;
     LONG_PTR ex = GetWindowLongPtrW(m_hwnd, GWL_EXSTYLE);
     if (open) {
@@ -245,8 +350,9 @@ void OverlayWindow::setMenuMode(bool open) {
         SetWindowLongPtrW(m_hwnd, GWL_EXSTYLE, ex);
         ShowWindow(m_hwnd, SW_SHOW);
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
-        SetForegroundWindow(m_hwnd);
+        const BOOL fgOk = SetForegroundWindow(m_hwnd);
         SetFocus(m_hwnd);
+        m_wheelDiagnostics.snapshot(fgOk ? "menu_open_foreground_ok" : "menu_open_foreground_failed");
         m_visible = true;
     } else {
         ex |= (WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST);
@@ -254,14 +360,23 @@ void OverlayWindow::setMenuMode(bool open) {
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         if (m_gameHwnd && IsWindow(m_gameHwnd)) {
-            SetForegroundWindow(m_gameHwnd);
+            const BOOL fgOk = SetForegroundWindow(m_gameHwnd);
+            m_wheelDiagnostics.snapshot(fgOk ? "menu_close_foreground_ok" : "menu_close_foreground_failed");
         }
     }
+    publishWheelState();
+    m_wheelDiagnostics.snapshot(open ? "menu_open_after" : "menu_close_after");
 }
 
 void OverlayWindow::syncToGameWindow() {
     m_gameHwnd = findGameWindow();
-    if (!m_gameHwnd || !m_hwnd) return;
+    if (!m_hwnd) return;
+    if (m_state.wheelDiag.hidden) {
+        if (IsWindowVisible(m_hwnd)) ShowWindow(m_hwnd, SW_HIDE);
+        m_visible = IsWindowVisible(m_hwnd) != FALSE;
+        return; // never auto-show while hidden, even if game HWND changes
+    }
+    if (!m_gameHwnd) return;
 
     HWND fg = GetForegroundWindow();
     DWORD fgPid = 0;
@@ -274,7 +389,7 @@ void OverlayWindow::syncToGameWindow() {
 
     bool needDraw = m_state.nativeMap.active || m_state.menuOpen ||
                     m_state.cfg.showNearbyHud || m_state.toastTimer > 0.0;
-    bool shouldShow = ourProcActive && needDraw;
+    bool shouldShow = m_state.wheelDiag.shouldShow(ourProcActive, needDraw);
     if (shouldShow != m_visible) {
         ShowWindow(m_hwnd, shouldShow ? (m_state.menuOpen ? SW_SHOW : SW_SHOWNOACTIVATE) : SW_HIDE);
         m_visible = shouldShow;
@@ -350,6 +465,9 @@ void OverlayWindow::threadMain() {
             m_width, m_height, m_dpi, m_frameLatencyWaitable ? 1 : 0, m_state.cfg.syncDelayMs,
             m_state.cfg.menuKeyName.c_str(), m_state.cfg.overlayToggleKeyName.c_str());
 
+    // Normal controls (including language selection) are available at startup.
+    // Ctrl+Shift+F7 explicitly starts the read-only diagnostic session.
+
     auto lastTime = std::chrono::steady_clock::now();
     MSG msg{};
     while (m_running.load() && (!m_bridge || !m_bridge->shutdownRequested.load())) {
@@ -367,6 +485,7 @@ void OverlayWindow::threadMain() {
             }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
+            if (m_wheelDiagnostics.active()) publishWheelState();
         }
         if (!m_running.load()) break;
 
@@ -383,13 +502,19 @@ void OverlayWindow::threadMain() {
         }
 
         syncToGameWindow();
+        pollWheelDiagnostics();
 
         PlayerTelemetry tel = m_bridge ? m_bridge->readTelemetry() : PlayerTelemetry{};
         if (m_bridge) {
+            m_state.updatePilot(m_bridge->collectiblePilot.read());
             m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, m_dpi, dt);
         }
 
-        if (m_visible && m_d2dCtx && m_swapChain) {
+        recordDragResult(m_dragRelay.poll(m_hwnd, m_gameHwnd, m_state.nativeMap.active,
+            m_state.menuOpen, m_state.wheelDiag.hidden));
+        syncWheelDiagnostics();
+
+        if (!m_state.wheelDiag.hidden && m_visible && m_d2dCtx && m_swapChain) {
             float viewW = static_cast<float>(m_width) * (96.0f / m_dpi);
             float viewH = static_cast<float>(m_height) * (96.0f / m_dpi);
             m_ui.render(m_d2dCtx.Get(), m_state, m_icons, tel, viewW, viewH);
@@ -404,7 +529,10 @@ void OverlayWindow::threadMain() {
         }
     }
 
+    recordDragResult(m_dragRelay.cancel());
     if (m_state.menuOpen) setMenuMode(false);
+    m_wheelDiagnostics.stop();
+    m_state.wheelDiag.end();
     releaseGraphics();
     if (m_hwnd) {
         DestroyWindow(m_hwnd);
@@ -432,8 +560,15 @@ LRESULT CALLBACK OverlayWindow::wndProcStatic(HWND hwnd, UINT msg, WPARAM wParam
 LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     auto pxToDip = [this](int px) -> float { return static_cast<float>(px) * (96.0f / m_dpi); };
 
+    if (m_wheelDiagnostics.active() && (msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL ||
+        msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP ||
+        (msg == WM_MOUSEMOVE && (wParam & MK_LBUTTON)) || msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE)) {
+        publishWheelState();
+        m_wheelDiagnostics.overlayWheel(hwnd, msg, wParam, lParam);
+    }
     switch (msg) {
         case WM_CLOSE:
+            recordDragResult(m_dragRelay.cancel());
             m_running.store(false);
             DestroyWindow(hwnd);
             return 0;
@@ -451,12 +586,20 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
                 m_input.onMouseMove(m_state, pxToDip(GET_X_LPARAM(lParam)), pxToDip(GET_Y_LPARAM(lParam)));
                 return 0;
             }
-            break;
+            // Fall through to the passive drag route only when the menu is closed.
+            [[fallthrough]];
         case WM_LBUTTONDOWN:
-            if (m_state.menuOpen && m_bridge) {
+        case WM_LBUTTONUP:
+            if (msg == WM_LBUTTONDOWN && m_state.menuOpen && m_bridge) {
                 m_input.onLButtonDown(m_state, *m_bridge, m_bridge->readTelemetry(),
                                       pxToDip(GET_X_LPARAM(lParam)), pxToDip(GET_Y_LPARAM(lParam)));
                 return 0;
+            }
+            if (!m_state.menuOpen) {
+                const auto result = m_dragRelay.observe(hwnd, m_gameHwnd, msg, wParam, lParam,
+                    m_state.nativeMap.active, m_state.menuOpen, m_state.wheelDiag.hidden);
+                recordDragResult(result);
+                if (result.message == msg && result.result.status == WheelForwardStatus::Queued) return 0;
             }
             break;
         case WM_MOUSEWHEEL:
@@ -465,6 +608,14 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
                 ScreenToClient(hwnd, &pt);
                 m_input.onMouseWheel(m_state, pxToDip(pt.x), pxToDip(pt.y), GET_WHEEL_DELTA_WPARAM(wParam));
                 return 0;
+            }
+            {
+                // The native map remains the zoom authority. Only the passive
+                // visible overlay may relay an actual vertical wheel message.
+                const auto forwarded = tryForwardWheel(hwnd, m_gameHwnd, msg, wParam, lParam,
+                    m_state.nativeMap.active, m_state.menuOpen, m_state.wheelDiag.hidden);
+                m_wheelDiagnostics.forwardResult(m_gameHwnd, msg, wParam, lParam, forwarded);
+                if (forwarded.status == WheelForwardStatus::Queued) return 0;
             }
             break;
         case WM_KEYDOWN:

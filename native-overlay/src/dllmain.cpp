@@ -49,11 +49,14 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
 
 void executeSafeTeleport(const lmap::TeleportRequest& req) {
     using namespace vh::natives;
-    bool en = (g_overlay.config().uiLanguage == lmap::UiLanguage::En);
+    const auto language = g_overlay.config().uiLanguage;
+    bool en = (language == lmap::UiLanguage::En);
+    bool vi = (language == lmap::UiLanguage::Vi);
     vh::Ped ped = playerPedId();
     if (!ped.valid() || !doesEntityExist(ped)) {
         vh::notify(en ? "LeonidaNativeMap: Cannot teleport (player ped not ready)"
-                      : "LeonidaNativeMap: 无法传送（未检测到玩家角色）");
+                      : (vi ? "LeonidaNativeMap: Không thể dịch chuyển (nhân vật người chơi chưa sẵn sàng)"
+                            : "LeonidaNativeMap: 无法传送（未检测到玩家角色）"));
         return;
     }
 
@@ -103,7 +106,8 @@ void executeSafeTeleport(const lmap::TeleportRequest& req) {
     char msg[256];
     std::snprintf(msg, sizeof(msg),
                   en ? "Teleported to %s (%.0f, %.0f, Z=%.1f)"
-                     : "已传送至 %s (%.0f, %.0f, Z=%.1f)",
+                     : (vi ? "Đã dịch chuyển đến %s (%.0f, %.0f, Z=%.1f)"
+                           : "已传送至 %s (%.0f, %.0f, Z=%.1f)"),
                   req.label.c_str(), x, y, finalZ);
     vh::notify(msg);
 }
@@ -111,12 +115,13 @@ void executeSafeTeleport(const lmap::TeleportRequest& req) {
 void scriptMain() {
     using namespace vh::natives;
     uint64_t ticks = 0;
+    lmap::pilot::Poller collectiblePoller;
 
     g_bridge.gameBase = vh::api().getGameBase ? vh::api().getGameBase() : nullptr;
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.0 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap Module 7.2V Collectible Sync (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());
@@ -160,6 +165,100 @@ void scriptMain() {
                 tel.camHeadingRad = hasCamRot ? getGameplayCamRot(2).z : tel.pedHeadingRad;
                 tel.speedMs = hasSpeed ? getEntitySpeed(ped) : 0.0f;
                 tel.inVehicle = hasInVeh ? (isPedSittingInAnyVehicle(ped) != FALSE) : false;
+            }
+        }
+
+        // Optional, read-only collectible pilot. Never call from the overlay thread.
+        const auto pilotRequest = g_bridge.collectiblePilot.read();
+        const bool ready = tel.valid && hasFade && !tel.screenFadedOut;
+        auto result = collectiblePoller.step(pilotRequest, GetTickCount64(), g_bridge.gameVersion,
+            ready, [] {
+                return vh::nativeAvailable(lmap::pilot::kGetter);
+            }, [](uint32_t hash) {
+                return vh::tryReadInt32Hash(lmap::pilot::kGetter, hash);
+            }, [](uint32_t category, uint32_t subcategory) {
+                return vh::tryReadInt32TwoHashes(lmap::pilot::kBookGetter, category, subcategory);
+            });
+        if (result && g_bridge.collectiblePilot.publish(*result)) {
+            static const uint64_t probeSession = GetTickCount64();
+            static uint64_t probeEpoch = 0, probeSequence = 0;
+            if (result->status != lmap::pilot::Status::Ready &&
+                result->status != lmap::pilot::Status::Scanning) ++probeEpoch;
+            vh::log("CollectiblePilot 7.2V generation=%llu build=%u status=%d expanded=%d locations=%d treasures=%d scanned=%u",
+                static_cast<unsigned long long>(result->generation), g_bridge.gameVersion,
+                static_cast<int>(result->status), result->expanded ? 1 : 0,
+                static_cast<int>(result->locationMode), static_cast<int>(result->treasureMode), static_cast<unsigned>(result->scanned));
+            if (result->bookCountEnabled &&
+                (result->status == lmap::pilot::Status::Ready || result->status == lmap::pilot::Status::Unavailable)) {
+                const auto& b = result->books;
+                vh::log("CollectiblePilot 7.2V books category=0x%08X total=%d/%d ambient(0x%08X)=%d/%d swaps(0x%08X)=%d/%d check=%s",
+                    lmap::pilot::kBookCategory, b.total, lmap::pilot::kBookTotal,
+                    lmap::pilot::kAmbientBookSubcategory, b.ambient, lmap::pilot::kAmbientBookTotal,
+                    lmap::pilot::kSwapBookSubcategory, b.swaps, lmap::pilot::kSwapBookTotal,
+                    b.consistent() ? "match" : b.mismatch() ? "mismatch" : "unknown");
+            }
+            if (result->flamingoEnabled &&
+                (result->status == lmap::pilot::Status::Ready || result->status == lmap::pilot::Status::Unavailable)) {
+                vh::log("CollectiblePilot 7.2V flamingo category=0x%08X total=%d mapCount=%d trialGuard=%d",
+                    lmap::pilot::kFlamingoCategory, result->flamingoTotal, lmap::pilot::kFlamingoMapCount,
+                    result->flamingoTrialConsistent() ? 1 : 0);
+                for (size_t i = 0; i < result->flamingoTargetCount(); ++i) {
+                    const auto& entry = lmap::pilot::kFlamingos[i];
+                    vh::log("CollectiblePilot 7.2V flamingo %s hash=0x%08X raw=%d apply=%d",
+                        entry.progressKey.data(), entry.hash, result->flamingoCounts[i], result->flamingoPositive(i) ? 1 : 0);
+                }
+                // Compact complete-sweep research evidence. '?' = missing/invalid;
+                // positions follow flamingo_catalog.inc and flamingo_research.inc.
+                if (result->status == lmap::pilot::Status::Ready) {
+                    const auto encode = [](const auto& counts) {
+                        std::string out;
+                        for (int n : counts) out += n == 0 ? '0' : n == 1 ? '1' : '?';
+                        return out;
+                    };
+                    const auto anchors = encode(result->flamingoCounts);
+                    const auto candidates = encode(result->flamingoResearchCounts);
+                    vh::log("FlamingoProbe 7.2V pid=%u session=%llu gen=%llu epoch=%llu seq=%llu group=%d anchors=%s candidates=%s",
+                        static_cast<unsigned>(GetCurrentProcessId()), static_cast<unsigned long long>(probeSession),
+                        static_cast<unsigned long long>(result->generation), static_cast<unsigned long long>(probeEpoch),
+                        static_cast<unsigned long long>(++probeSequence), result->flamingoTotal,
+                        anchors.c_str(), candidates.c_str());
+                }
+            }
+            if (result->explorationCountsEnabled &&
+                (result->status == lmap::pilot::Status::Ready || result->status == lmap::pilot::Status::Unavailable)) {
+                for (size_t i = 0; i < lmap::pilot::kExplorationReadCount; ++i)
+                    vh::log("CollectiblePilot 7.2V exploration category=0x%08X raw=%d count-only",
+                        lmap::pilot::kExplorationCategories[i], result->explorationFound(i));
+                for (size_t i = 0; i < result->explorationItemTargetCount(); ++i) {
+                    const auto& entry = lmap::pilot::kExplorationItems[i];
+                    vh::log("CollectiblePilot 7.2V exploration %s hash=0x%08X raw=%d apply=%d",
+                        entry.progressKey.data(), entry.hash, result->explorationItemCounts[i], result->explorationPositive(i) ? 1 : 0);
+                }
+            }
+            if (result->aholEnabled &&
+                (result->status == lmap::pilot::Status::Ready || result->status == lmap::pilot::Status::Unavailable)) {
+                vh::log("CollectiblePilot 7.2V Ahol category=0x%08X raw=%d count-only",
+                    lmap::pilot::kAholCategory, result->aholFound());
+            }
+            if (result->status == lmap::pilot::Status::Ready) {
+                for (size_t i = 0; i < result->targetCount(); ++i) {
+                    if (i >= lmap::pilot::kCoreCount && result->counts[i] == pilotRequest.counts[i]) continue;
+                    const auto& entry = lmap::pilot::kEntries[i];
+                    vh::log("CollectiblePilot 7.2V %s hash=0x%08X raw=%d apply=%d",
+                        entry.progressKey.data(), entry.hash, result->counts[i], result->positive(i) ? 1 : 0);
+                }
+                for (size_t i = 0; i < result->locationTargetCount(); ++i) {
+                    if (i != 0 && result->locationCounts[i] == pilotRequest.locationCounts[i]) continue;
+                    const auto& entry = lmap::pilot::kLocations[i];
+                    vh::log("CollectiblePilot 7.2V location %s hash=0x%08X raw=%d apply=%d",
+                        entry.progressKey.data(), entry.hash, result->locationCounts[i], result->locationPositive(i) ? 1 : 0);
+                }
+                for (size_t i = 0; i < result->treasureTargetCount(); ++i) {
+                    if (i >= lmap::pilot::kTreasureSeedCount && result->treasureCounts[i] == pilotRequest.treasureCounts[i]) continue;
+                    const auto& entry = lmap::pilot::kTreasures[i];
+                    vh::log("CollectiblePilot 7.2V treasure %s hash=0x%08X raw=%d apply=%d",
+                        entry.progressKey.data(), entry.hash, result->treasureCounts[i], result->treasurePositive(i) ? 1 : 0);
+                }
             }
         }
 

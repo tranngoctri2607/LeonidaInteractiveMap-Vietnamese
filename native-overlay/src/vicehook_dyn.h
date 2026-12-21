@@ -4,6 +4,7 @@
 #include <cstring>
 #include <string>
 #include <type_traits>
+#include <optional>
 
 namespace vh {
 
@@ -120,6 +121,36 @@ inline R invoke(uint64_t id, Args... args) {
         }
         return out;
     }
+}
+
+// Narrow read-only ABI wrapper. No default zero on missing/null response.
+// Caller must use the verified native ID, build gate and script thread.
+inline std::optional<int32_t> tryReadInt32Hash(uint64_t id, Hash hash) {
+    auto& a = api();
+    if (!a.nativeInit || !a.nativePush64 || !a.nativeCall ||
+        !a.nativeExists || !a.nativeExists(id)) return std::nullopt;
+    a.nativeInit(id);
+    push(hash);
+    uint64_t* ret = a.nativeCall();
+    if (!ret) return std::nullopt;
+    int32_t value = 0;
+    std::memcpy(&value, ret, sizeof(value));
+    return value;
+}
+
+// Narrow int32 return, exactly two by-value 32-bit hashes. No pointer/stat ABI guessing.
+inline std::optional<int32_t> tryReadInt32TwoHashes(uint64_t id, Hash category, Hash subcategory) {
+    auto& a = api();
+    if (!a.nativeInit || !a.nativePush64 || !a.nativeCall ||
+        !a.nativeExists || !a.nativeExists(id)) return std::nullopt;
+    a.nativeInit(id);
+    push(category);
+    push(subcategory);
+    uint64_t* ret = a.nativeCall();
+    if (!ret) return std::nullopt;
+    int32_t value = 0;
+    std::memcpy(&value, ret, sizeof(value));
+    return value;
 }
 
 inline bool nativeAvailable(uint64_t id) {
