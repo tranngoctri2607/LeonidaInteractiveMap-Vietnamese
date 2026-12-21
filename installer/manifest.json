@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "module": "9.3",
+  "status": "read-only-dependency-manager",
+  "dependency": {
+    "name": "ViceHook",
+    "version": "0.14.2",
+    "version_role": "pinned-payload-not-minimum-version",
+    "architecture": "x64",
+    "game_builds": [
+      "1.0.2.1"
+    ],
+    "source_release": "https://github.com/0x000NULL/vicehook/releases/tag/v0.14.2",
+    "release_zip": {
+      "name": "ViceHook-0.14.2-windows-x64.zip",
+      "size": 8628036,
+      "sha256": "4f49292fbbd9d245a2abe21ee5958385a3c66d6228f0fe56c822621a4e96fc9e",
+      "url": "https://github.com/0x000NULL/vicehook/releases/download/v0.14.2/ViceHook-0.14.2-windows-x64.zip"
+    },
+    "official_bundle": {
+      "path": "third_party/vicehook/vicehook-bundle.json",
+      "sha256": "28de9a0b894a926601aa3487bbdfd62cad2989f77dec132163719f5c83a81c0e"
+    },
+    "binary": {
+      "path": "third_party/vicehook/ViceHook.dll",
+      "target_name": "ViceHook.dll",
+      "sha256": "48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b",
+      "size": 1557504
+    },
+    "licenses": [
+      {
+        "path": "third_party/vicehook/LICENSE",
+        "sha256": "fe15bbb2017be99571f485bf0c811f8aab5ea858ab18d776c45d077245838cfb"
+      },
+      {
+        "path": "third_party/vicehook/NOTICE.md",
+        "sha256": "af91610c3afc1a297a9cb97241a55d8632acee5abcfc91608c7d6b853b185362"
+      }
+    ],
+    "observed_native_bindings": [
+      "scriptRegister",
+      "scriptUnregister",
+      "scriptWait",
+      "nativeInit",
+      "nativePush64",
+      "nativeCall",
+      "nativeExists",
+      "keyboardHandlerRegister",
+      "keyboardHandlerUnregister",
+      "blockGameInput",
+      "getPadState",
+      "gameInView",
+      "showNotification",
+      "logLine",
+      "getHookVersion",
+      "getGameVersion",
+      "getGameBase"
+    ],
+    "vice_menu": {
+      "bundled": false,
+      "reference_sha256": "6117da2c748f8b54a7ff1621b74d3d54a522243587fd71f9d61e1e58fc31ffba",
+      "reference_version": "0.14.2"
+    },
+    "known_releases": {
+      "path": "installer/vicehook-known-releases.json",
+      "sha256": "7e36f737e3653c91c124b423a839ad151006841a70fd85efc92421a7731beb97"
+    }
+  },
+  "scope": {
+    "installer_implemented": false,
+    "dependency_manager_implemented": true,
+    "runtime_compatibility_tested": false
+  }
+}

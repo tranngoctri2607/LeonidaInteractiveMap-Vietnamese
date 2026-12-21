@@ -23,3 +23,13 @@ Thumbs.db
 
 # Private Vietnamese localization data
 /assets/data/native_vi.json
+
+# Private localization and development data
+/scripts/vi/
+/scripts/module73/
+/scripts/module73u2/
+/release96/payload/
+/build-native-*/
+/payload-native-*/
+/LeonidaNativeMap-*.zip
+/third_party/vicehook/ViceHook.dll

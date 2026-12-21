@@ -1,0 +1,373 @@
+{
+  "schema": 1,
+  "source": {
+    "release": "https://github.com/0x000NULL/vicehook/releases/tag/v0.28.1",
+    "zip_sha256": "1f680106b9502a3d7cdaec89749875ab07e2cb22f9b08ca73a4272abf6870834",
+    "member": "install.ps1",
+    "member_sha256": "be627734098cd61116845e76259e542ddb5c252e01c8b3053ed055d5c96ca7e8",
+    "author": "Ethan Aldrich (0x000NULL)",
+    "note": "Official release hash table, extracted as factual metadata; not an ABI/runtime compatibility list."
+  },
+  "entries": [
+    {
+      "sha256": "9b435f17e553fa431327961f1673b3838f9caf12c49714b34029a0fd33cd3ee2",
+      "name": "ViceHook.dll",
+      "version": "0.1.0"
+    },
+    {
+      "sha256": "fc8b3e9a375aa49236413c5a85a8488235b365f9908f0713873936ffcdf027b1",
+      "name": "ViceMenu.asi",
+      "version": "0.1.0"
+    },
+    {
+      "sha256": "ba0123aa4eeb9c6dc11f0a5864d8af26f2da8e8da6649bec1eae2dd69b02ec80",
+      "name": "ViceHook.dll",
+      "version": "0.2.0"
+    },
+    {
+      "sha256": "f5f500cc64ac0322c7205643188ea15aa93c76a62dcaa310742c4356727ac2cd",
+      "name": "ViceMenu.asi",
+      "version": "0.2.0"
+    },
+    {
+      "sha256": "068737807e3f01cc96bb34fc6aaede4d74f26557ef607dcc5355ce078e39aab8",
+      "name": "ViceHook.dll",
+      "version": "0.3.0"
+    },
+    {
+      "sha256": "9e52f76ec8842bfad2e73bed20b36011ca909554e0db19803b4b505c3d894205",
+      "name": "ViceMenu.asi",
+      "version": "0.3.0"
+    },
+    {
+      "sha256": "2e711999c30252f9b89c1d08c594db6b117650cb01f24e6a6bda2b07908edfc9",
+      "name": "ViceHook.dll",
+      "version": "0.3.1"
+    },
+    {
+      "sha256": "b74c134420d2214f0e2d90fa9bb057aa7ba90d399a028d4e0dcea40799ac7246",
+      "name": "ViceMenu.asi",
+      "version": "0.3.1"
+    },
+    {
+      "sha256": "a3baf57ebe495979ee49126096110a0f1bd1db4a056108f329834700ab0981c3",
+      "name": "ViceHook.dll",
+      "version": "0.3.2"
+    },
+    {
+      "sha256": "71e12e224199881fa0dd58a142f7ac21f846f71077acde598cf4995b1c917ebe",
+      "name": "ViceMenu.asi",
+      "version": "0.3.2"
+    },
+    {
+      "sha256": "c6e9af5eed1462cee1ee4cd086648869287497785a5ddd7ceb9e34a8d808770e",
+      "name": "ViceHook.dll",
+      "version": "0.4.0"
+    },
+    {
+      "sha256": "ea6ef1aa0879337c329e9fa2e2e4ae07ad7f7f12feb2e89dae9cf5928063ad68",
+      "name": "ViceMenu.asi",
+      "version": "0.4.0"
+    },
+    {
+      "sha256": "d6ac27e0499e0d890aaaa472f610ef471f5fbc3597494dbae69de6dba922e868",
+      "name": "ViceHook.dll",
+      "version": "0.5.0"
+    },
+    {
+      "sha256": "0bc6e7d77250ef271e96346ba71739b916635ed8e7039ca6a33136667c8dea52",
+      "name": "ViceMenu.asi",
+      "version": "0.5.0"
+    },
+    {
+      "sha256": "6b2a1ce4b299d6d0c012e007afc63cbc9e0bde237807f15c5b7e0c86d772c8f0",
+      "name": "ViceHook.dll",
+      "version": "0.5.1"
+    },
+    {
+      "sha256": "e7235e86a3f2018db7eaff2f883f46c1f36a8a548168e54cdd4feab9c3451739",
+      "name": "ViceMenu.asi",
+      "version": "0.5.1"
+    },
+    {
+      "sha256": "d571aabb9c8a4484b10b4f12c00e023dba1fb975e47dbe9b6ac34bfc93e2c284",
+      "name": "ViceHook.dll",
+      "version": "0.6.0"
+    },
+    {
+      "sha256": "f8f5d88bf899ed2e661047bb20d49787efb8695ca543e9d066da4fa7761ac7bb",
+      "name": "ViceMenu.asi",
+      "version": "0.6.0"
+    },
+    {
+      "sha256": "81adb1532212907b597b9acc150198626749b0fdee0d7ed48809e774a687f86c",
+      "name": "ViceHook.dll",
+      "version": "0.6.1"
+    },
+    {
+      "sha256": "f89b8c04c1fa81b3ed71c918becbfe9962d768bb1b6d5c6a065e4e4a6119d5dc",
+      "name": "ViceMenu.asi",
+      "version": "0.6.1"
+    },
+    {
+      "sha256": "09a195f4ca558cf93ac284f2efb161a5bd6958c11a4fde89c2e689f049151541",
+      "name": "ViceHook.dll",
+      "version": "0.9.0"
+    },
+    {
+      "sha256": "79bcddb8c42eddfab84b9ce0a6b821bde4d10cd8086d9486314fc03469899492",
+      "name": "ViceMenu.asi",
+      "version": "0.9.0"
+    },
+    {
+      "sha256": "c9ae4e5ced8bfedee8fc0d67368f4afb9c897617d7a53eb7aa0c94e45fbcf7ea",
+      "name": "ViceHook.dll",
+      "version": "0.9.1"
+    },
+    {
+      "sha256": "426dd66b044658fd442bd3ede30814c69459650349499201bbd20327bbdf79de",
+      "name": "ViceMenu.asi",
+      "version": "0.9.1"
+    },
+    {
+      "sha256": "cff9d6d2a8a3e9999db6e93fe8c7d5f8e27f4dbb9f1ccacd666eaac42fa960bf",
+      "name": "ViceHook.dll",
+      "version": "0.10.0"
+    },
+    {
+      "sha256": "a3ba4a9fc2ba8653cb9dd162f6d7d61c78aabeb86baa28b32fe8c7b4d1ff9552",
+      "name": "ViceMenu.asi",
+      "version": "0.10.0"
+    },
+    {
+      "sha256": "12ac223233cce38eee97a0dc7c6c48bf5e71544c02b370b1b7abf786e55c2e32",
+      "name": "ViceHook.dll",
+      "version": "0.10.1"
+    },
+    {
+      "sha256": "659bb6c4c77180221fc17cf387d4f323c910ef39299521c6c76aab950f0f8ee7",
+      "name": "ViceMenu.asi",
+      "version": "0.10.1"
+    },
+    {
+      "sha256": "c586a3315f80a2dfc5789ca1ea329fdd1f96e6852af6744dad48ea8e5dee64a1",
+      "name": "ViceHook.dll",
+      "version": "0.11.0"
+    },
+    {
+      "sha256": "859e7da16dbd94d1afd0d1c416a25d9ce6ee848e4b17b250b7b453801c160359",
+      "name": "ViceMenu.asi",
+      "version": "0.11.0"
+    },
+    {
+      "sha256": "16746888a07ffd1794960957131b22395408c18358c8df1c7836c319b00e7f7d",
+      "name": "ViceHook.dll",
+      "version": "0.12.0"
+    },
+    {
+      "sha256": "978ea1b82a0913e2cb4f5b82e510857f282563873fe0129f0e2ccf3d197d623d",
+      "name": "ViceMenu.asi",
+      "version": "0.12.0"
+    },
+    {
+      "sha256": "0b316c85b3cd36aca827510235d914546a1233a048107ab2984a365e3b28b0c3",
+      "name": "ViceHook.dll",
+      "version": "0.13.0"
+    },
+    {
+      "sha256": "1372e4b93107c5b777c9a3487138db979b9ed206b645b4c93629211f5aae9a91",
+      "name": "ViceMenu.asi",
+      "version": "0.13.0"
+    },
+    {
+      "sha256": "4bfb5c67614bfe3fec5e1b5da1c352cfd3c5c7eded48dd2e4204508f92c68402",
+      "name": "ViceHook.dll",
+      "version": "0.13.0"
+    },
+    {
+      "sha256": "16badea83e360f43e26145fd1cc6352df958c4a32f386ba8c74852adcce494eb",
+      "name": "ViceMenu.asi",
+      "version": "0.13.0"
+    },
+    {
+      "sha256": "db1dd0e7248a0ffa6cf22029a7b07bd73363ca6309f4d92b6ab5569efecaf8bc",
+      "name": "ViceHook.dll",
+      "version": "0.14.0"
+    },
+    {
+      "sha256": "e627abaf4e553a9cfe54137c98b36c74e31efe78e32aad26a40fc3b53aa02a21",
+      "name": "ViceMenu.asi",
+      "version": "0.14.0"
+    },
+    {
+      "sha256": "48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b",
+      "name": "ViceHook.dll",
+      "version": "0.14.2"
+    },
+    {
+      "sha256": "6117da2c748f8b54a7ff1621b74d3d54a522243587fd71f9d61e1e58fc31ffba",
+      "name": "ViceMenu.asi",
+      "version": "0.14.2"
+    },
+    {
+      "sha256": "99c7584c4381bf463f88f0ce6383a20e886876a850101d4ae8f1b9108a49a8ef",
+      "name": "ViceHook.dll",
+      "version": "0.15.0"
+    },
+    {
+      "sha256": "696515500c8caf64f6768a4aa1e544e73565aa9ff064b941abfa22aa9e7878a3",
+      "name": "ViceMenu.asi",
+      "version": "0.15.0"
+    },
+    {
+      "sha256": "ea74e546445708fda0ff6e2e033a631b95e57891275e1d9d680488c04504acde",
+      "name": "ViceHook.dll",
+      "version": "0.16.0"
+    },
+    {
+      "sha256": "90be3ed5f1af560953f3a7a39920c6b580384e4e004500a3e8cf9f8bc1301984",
+      "name": "ViceMenu.asi",
+      "version": "0.16.0"
+    },
+    {
+      "sha256": "8d80252a8afabdb74e67cd1a5cebd384278a1b4f42485e7d0d3d976c1b71f404",
+      "name": "ViceHook.dll",
+      "version": "0.17.0"
+    },
+    {
+      "sha256": "5f234b64faa80f009cf1da25aa61e920b8283fc9dec2b2aa3a6207ceeec3c1f6",
+      "name": "ViceMenu.asi",
+      "version": "0.17.0"
+    },
+    {
+      "sha256": "70a7f0c6e589ae377051515c7a808461e6fd84297f98fac8ba2aca4f19060629",
+      "name": "ViceHook.dll",
+      "version": "0.18.0"
+    },
+    {
+      "sha256": "d273893bd0c229dca991299a7cc8a32e2259a0c02d15f4f0fdadd2985845cc15",
+      "name": "ViceMenu.asi",
+      "version": "0.18.0"
+    },
+    {
+      "sha256": "94ca6b73cba2758458484b5ae694b5912fc593fcf9daee14d278188276925c95",
+      "name": "ViceHook.dll",
+      "version": "0.19.0"
+    },
+    {
+      "sha256": "cead51835f0a6145f8a903b8f0990af1637ce55f1ae8cf2fd893d2ac776ebb1e",
+      "name": "ViceMenu.asi",
+      "version": "0.19.0"
+    },
+    {
+      "sha256": "f16a03e7bd13735acb4af59456485b8a8000900180034a5053b4ad982c46e681",
+      "name": "ViceHook.dll",
+      "version": "0.20.0"
+    },
+    {
+      "sha256": "776124cf4debfac84401d4dd68f134149568a7a5a08ceba1e670c29d945bb406",
+      "name": "ViceMenu.asi",
+      "version": "0.20.0"
+    },
+    {
+      "sha256": "5dd41587d97260af4be7daf5b0b491b25cae72ca09d2dda0dfa56dc504cd2b17",
+      "name": "ViceHook.dll",
+      "version": "0.21.0"
+    },
+    {
+      "sha256": "417f0fef523fd481452a6fd26dc19bad5b96911f1b47838c9822487c5922257a",
+      "name": "ViceMenu.asi",
+      "version": "0.21.0"
+    },
+    {
+      "sha256": "cd519c078012dac337229508ae917533e37f1762e4fa85199edf04ef9b22cf90",
+      "name": "ViceHook.dll",
+      "version": "0.21.1"
+    },
+    {
+      "sha256": "49c0d365bef3c60ab57b6ee93a8dc041a7eb937156a20608461d8013788dbe03",
+      "name": "ViceMenu.asi",
+      "version": "0.21.1"
+    },
+    {
+      "sha256": "89ef936661d8b86cdb10eff9716e91d8ad9b599ad12d68fa0cccf08dfc2536e9",
+      "name": "ViceHook.dll",
+      "version": "0.22.0"
+    },
+    {
+      "sha256": "e915dcfc40d1e54d52c92103146424277350d242b05cbb10e1084d789e9bbcb5",
+      "name": "ViceMenu.asi",
+      "version": "0.22.0"
+    },
+    {
+      "sha256": "30ff39265c84a909d1c6bac1f4067eb90e9ae11631fd5b9db6d762da1514224b",
+      "name": "ViceHook.dll",
+      "version": "0.23.0"
+    },
+    {
+      "sha256": "91afaf6641c64432444cca5ef5966146f980751783753843e07b6664e08a9bcc",
+      "name": "ViceMenu.asi",
+      "version": "0.23.0"
+    },
+    {
+      "sha256": "bd273938460b5717cbfe666119913b0a3a0713dc3504029b7fa80a3f3e9ef16c",
+      "name": "ViceHook.dll",
+      "version": "0.24.0"
+    },
+    {
+      "sha256": "4b735d3e5d8354b87d520e6448312b0b60c6958cbf4910633edf47623162ff80",
+      "name": "ViceMenu.asi",
+      "version": "0.24.0"
+    },
+    {
+      "sha256": "522cc3fda58973da3fcd277a20b66008f09cb92fcc9fe3f63b3e99c3539626e7",
+      "name": "ViceHook.dll",
+      "version": "0.25.0"
+    },
+    {
+      "sha256": "ba003d9bc6fa8ddcfabb3df7a0f1f509da91b28916cec577c45687faf4d877e2",
+      "name": "ViceMenu.asi",
+      "version": "0.25.0"
+    },
+    {
+      "sha256": "7fa334ed8c5074491f20e02967de9ca5b97489c12d2c0473b1195c2a40698596",
+      "name": "ViceHook.dll",
+      "version": "0.26.0"
+    },
+    {
+      "sha256": "797ef733bedb4e4574fe4882c2a0f8b90517c31849cd9aaf9803ff854102a250",
+      "name": "ViceMenu.asi",
+      "version": "0.26.0"
+    },
+    {
+      "sha256": "d4c4d6c1fcb475333e0c69ca615f4578bce6fbd7fb050ddc78d6c392b7152f97",
+      "name": "ViceHook.dll",
+      "version": "0.27.0"
+    },
+    {
+      "sha256": "373dfbf3a567db8f0d9e17dd4f159b856d2e6bc18e130ebc500eb1baf4594d45",
+      "name": "ViceMenu.asi",
+      "version": "0.27.0"
+    },
+    {
+      "sha256": "a14609433e11a1ed94643b05dbdca4d6532ffb1a6c8bb3133f79d75ada842acf",
+      "name": "ViceHook.dll",
+      "version": "0.27.1"
+    },
+    {
+      "sha256": "ca2f38dbd937b4e5ec127f63491cb07be1b4f42890af0a657a176c2b9bcd04a0",
+      "name": "ViceMenu.asi",
+      "version": "0.27.1"
+    },
+    {
+      "sha256": "da4a5764db08ca018e5f50c747fec3d836994f03fd14404fa42aca9a755d5ad4",
+      "name": "ViceHook.dll",
+      "version": "0.28.1"
+    },
+    {
+      "sha256": "16a8d026483c51e9a2d2f133d8690190ce1d77a815e4bbb84b9c38a7abb8529c",
+      "name": "ViceMenu.asi",
+      "version": "0.28.1"
+    }
+  ]
+}

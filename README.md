@@ -1,3 +1,38 @@
+# Leonida Native Map – Vietnamese Edition v1.0.1
+
+Bản fork cộng đồng của [SuperReshui/LeonidaInteractiveMap](https://github.com/SuperReshui/LeonidaInteractiveMap), phát triển **Native Map** và Việt hóa giao diện/dữ liệu.
+
+## Tải và cài đặt / Download & install
+
+[Tải tại GitHub Releases](https://github.com/tranngoctri2607/LeonidaInteractiveMap-Vietnamese/releases) — chọn `LeonidaNativeMap-v1.0.1-VI-All-in-One.zip` khi bản v1.0.1 được công bố.
+
+- Windows x64; đã thử trên **VODKA 0.7.7 + ViceHook 0.14.2**. LARP có dò launcher, nhưng chưa nghiệm thu trong game.
+- Bộ cài đã chứa ASI và ViceHook 0.14.2 chính thức; không cần tự biên dịch hoặc tải ViceHook nếu chưa có. Vẫn cần game/port hỗ trợ DLL/ASI.
+- Giải nén **toàn bộ** ZIP vào thư mục riêng ngoài game. Đóng game và launcher.
+- Chạy `PREVIEW.bat` để xem trước. Chạy `INSTALL.bat`, kiểm tra đúng launcher/mods, rồi gõ `CAI DAT` (chữ hoa, không dấu). Đọc README-INSTALL-VI.txt trong gói nếu có cảnh báo.
+- Vào game: M mở bản đồ, N mở menu, chọn VI/Tiếng Việt; O bật/tắt marker.
+- Khi cần hoàn tác giao dịch, đóng game/launcher, chạy `ROLLBACK.bat`, chọn giao dịch và gõ `KHOI PHUC`.
+- Giữ nguyên progress.json, INI, calibration hiện có và các mod khác. ViceHook cùng phiên bản chính thức hoặc bản mới hơn đã được xác minh được giữ nguyên theo chính sách của bộ cài; bản chưa xác minh/không tương thích sẽ yêu cầu kiểm tra thay vì ghi đè.
+- Chỉ cài một edition. Bộ cài v1.0.1 không cài, thay thế hoặc gỡ Standalone Map.
+
+**Kiểm thử đã nghiệm thu:** Windows MSVC x64 13/13 CTest; runtime Module 9.5 đầy đủ 8/8; bộ cài Module 9.6 Windows 21 PASS, 2 SKIP (fixture DLL cũ/mới tùy chọn); preview, cài đặt, runtime và rollback VODKA thực tế thành công. Ứng viên Module 9.7 tên cũ v1.1.0 đã đạt 21 PASS / 2 SKIP trên Windows; bản v1.0.1 tái sử dụng ASI đó, không thay đổi chức năng Native Map. LARP chưa được chứng nhận runtime.
+
+**English:** Native Map Vietnamese community fork. Download the All-in-One ZIP, extract outside the game, close the game and launcher, run PREVIEW.bat then INSTALL.bat. Confirm with CAI DAT; rollback with ROLLBACK.bat and KHOI PHUC. A compatible game/port and local ASI loading are still required. VODKA tested; LARP runtime unverified.
+
+## Ghi công / Credits
+- Upstream: SuperReshui / LeonidaInteractiveMap (MIT). ViceHook: [0x000NULL](https://github.com/0x000NULL/vicehook), bundled original 0.14.2 with LICENSE and NOTICE.
+- Dữ liệu và icon: MapGenie, Gamersky và các chủ sở hữu tương ứng. MIT của mã không tự động cấp quyền phân phối tài sản bên thứ ba. Phải xác minh quyền riêng trước khi công bố.
+- Không liên kết chính thức với Rockstar Games hoặc các bên nêu trên. Không chứa game/launcher. Chỉ dùng trong chế độ chơi đơn.
+
+Xem [changelog](CHANGELOG-VI.md) và LICENSE. Full source và kho dịch nội bộ được lưu riêng tư; bản mã nguồn công khai không đủ dữ liệu riêng tư và payload để tái tạo bộ cài đầy đủ. Dữ liệu chạy mod trong ZIP All-in-One có thể đọc khi giải nén.
+
+---
+
+**Windows v1.0.1: 21 PASS / 2 SKIP / 0 FAIL.**
+
+## Tài liệu trước đây / Previous documentation
+
+
 # Leonida Interactive Map – Vietnamese Edition
 
 ![Banner](docs/banner.png)

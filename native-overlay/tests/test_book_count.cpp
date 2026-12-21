@@ -117,7 +117,7 @@ int main() {
         if (b<77) {
             CHECK(next->status==Status::Scanning && unknown(*next) && bookCalls.empty());
             CHECK(next->positiveMask().none() && next->locationPositiveMask().none() && next->treasurePositiveMask().none());
-
+            
         }
     }
     const auto full=ch.read();

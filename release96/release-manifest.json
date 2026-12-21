@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "stage": "9.6",
+  "edition": "Native Map",
+  "platform": "Windows",
+  "architecture": "x64",
+  "configuration": "Release",
+  "native_source_fingerprint": "be7280c8e76d09c4d138b9ab7722335163156a670dc6b51559bae297f5532dc7",
+  "approved_source_archive_sha256": "f38df58a1568140812c795504059af85688d9eda0ca1dbb1d04f8521cdb55777",
+  "approved_payload_archive_sha256": "95047bac8426f002856f116c9947dba490e0fdbff5f4ad5fa6bc43790727eb9f",
+  "payload": {
+    "LeonidaNativeMap.asi": {
+      "sha256": "ec4a5704d7f0078e6920aae049ac95b4842c51420ef46e910cd4fece210f517e",
+      "size": 1303552
+    },
+    "native-ctest.xml": {
+      "sha256": "18c8823c616804ab06216bb6ad8a5cde92f1302804650868038550050cf33211",
+      "size": 7624
+    },
+    "build-receipt.json": {
+      "sha256": "26904744afc612510594113726851f9779c64499666a9a516fe1a4afb829dcd2",
+      "size": 1240
+    }
+  },
+  "dependency": {
+    "name": "ViceHook",
+    "bundled_version": "0.14.2",
+    "sha256": "48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b",
+    "policy": "preserve verified same/newer; review unknown/older/conflict"
+  },
+  "verification": {
+    "native_ctest_count": 13,
+    "vodka": "0.7.7; user-confirmed Module 9.5 runtime 8/8 and install/rollback; Module 9.6 real install/runtime/rollback passed",
+    "larp": "not runtime verified",
+    "release_wrapper": "Module 9.6 user-reported Windows suite 21 PASS, 2 optional fixtures SKIP; real preview/install/runtime/rollback passed; Module 9.7 candidate v1.1.0 Windows suite 21 PASS, 2 optional SKIP. Rebranded v1.0.1 requires final package regression",
+    "signature": "none; local integrity pins only"
+  },
+  "release_version": "v1.0.1"
+}

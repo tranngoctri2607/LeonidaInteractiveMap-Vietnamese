@@ -1,3 +1,31 @@
+# Leonida Native Map Vietnamese Edition – Changelog
+
+## v1.0.1 (Module 9.7) — 21/12/2026
+
+### Cài đặt và nâng cấp
+- Một gói All-in-One cho người dùng mới và người đang dùng Native Map.
+- ViceHook chính thức 0.14.2 tích hợp sẵn, giữ nguyên giấy phép MIT, NOTICE và checksum upstream.
+- Dò launcher VODKA/LARP và thư mục mods; xem trước chỉ đọc.
+- Giữ nguyên ViceHook chính thức cùng bản hoặc bản mới hơn đã được xác minh và đủ API, nếu không có xung đột. Bản cũ/không rõ nguồn hoặc không đáp ứng điều kiện: dừng để kiểm tra, không tự hạ cấp.
+- Cài đặt giao dịch có xác nhận, hash, nhật ký, sao lưu, rollback/recover. Không ghi đè progress.json, INI, calibration hiện có hay mod khác. Tài sản khác hash cần xác nhận riêng.
+- INSTALL.bat / PREVIEW.bat / ROLLBACK.bat và hướng dẫn tiếng Việt; không cần cài CMake hay Visual Studio để sử dụng.
+
+### Phạm vi
+- Giữ nguyên Native Map đã duyệt Module 7.3 và mọi chức năng hiện có. Không tích hợp Module 8.1.
+- Standalone Map không được sửa đổi; không có trong gói All-in-One.
+- ASI Windows x64 Release đã build tại Module 9.5, giữ nguyên byte trong 9.6 và v1.0.1.
+- LARP: dò launcher và luồng cài thử có xác nhận riêng, chưa nghiệm thu runtime.
+- Không chứa game, launcher, ViceMenu, SDK hay proxy loader; cần port có hỗ trợ ASI/DLL.
+- Đã nghiệm thu runtime VODKA 0.7.7/ ViceHook 0.14.2, 13/13 CTest Native, runtime 8/8 và Module 9.6 Windows 21 PASS / 2 SKIP fixture DLL tùy chọn, cài và rollback thực tế thành công theo báo cáo người dùng.
+- Module 9.7 chỉ chuẩn hóa phát hành và tài liệu, không thay đổi C++/cơ chế cài đặt.
+- Ứng viên Module 9.7 trước đây mang tên v1.1.0 đã đạt 21 PASS / 2 SKIP trên Windows; tên phát hành cuối là v1.0.1.
+- Giữ riêng tư kho Việt hóa và full source; ZIP All-in-One chứa dữ liệu runtime cần thiết.
+- Dữ liệu và icon bên thứ ba vẫn cần xác minh quyền phân phối công khai.
+
+- Final v1.0.1 Windows: 21 PASS / 2 SKIP / 0 FAIL.
+
+---
+
 # Leonida Native Map — Vietnamese Edition v1.0.0
 
 Bản phát hành cộng đồng đầu tiên của nhánh Native Map, tổng hợp runtime Module 7.2V và dữ liệu 7.3 Review. Phiên bản nền so sánh là Native Overlay thuộc v1.0.0 của SuperReshui (https://github.com/SuperReshui/LeonidaInteractiveMap/releases/).
