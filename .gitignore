@@ -20,3 +20,6 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Private Vietnamese localization data
+/assets/data/native_vi.json
