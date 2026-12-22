@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for relative in ('third_party/vicehook/ViceHook.dll', 'third_party/vicehook/NOTICE.md', 'third_party/vicehook/vicehook-bundle.json', 'installer/manifest.json'):
         p = target / relative
         original = p.read_bytes()
-        p.write_bytes(original.replace(b'0.14.2', b'0.14.1', 1) if relative.endswith('manifest.json') else original + b'\0')
+        p.write_bytes(original.replace(b'0.29.2', b'0.29.1', 1) if relative.endswith('manifest.json') else original + b'\0')
         result = subprocess.run([sys.executable, str(script), '--root', str(target)], capture_output=True, text=True)
         if result.returncode == 0:
             raise SystemExit('FAIL: tampered file accepted: ' + relative)

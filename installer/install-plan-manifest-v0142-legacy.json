@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "stage": "9.4",
+  "write_enabled": false,
+  "native_binary": {
+    "target": "LeonidaNativeMap.asi",
+    "state": "AwaitWindowsBuild",
+    "policy": "BackupThenReplaceChanged"
+  },
+  "files": [
+    {
+      "source": "assets/data/gamersky.json",
+      "target": "LeonidaMap/data/gamersky.json",
+      "sha256": "e23375939d622ba582cba5ceffc2b431e908ef0b62f83dbeab2ddd6d2f65c0d1",
+      "size": 1061893,
+      "policy": "BackupThenReplaceChanged"
+    },
+    {
+      "source": "assets/data/mapgenie.json",
+      "target": "LeonidaMap/data/mapgenie.json",
+      "sha256": "4feec194fc49f57184d650b39370339b16f4bbd9ba0ea709484170b9322e8d17",
+      "size": 1028352,
+      "policy": "BackupThenReplaceChanged"
+    },
+    {
+      "source": "assets/data/native_vi.json",
+      "target": "LeonidaMap/data/native_vi.json",
+      "sha256": "1a8fed1da0923a7c5f557a8acecbbe797717a759885cb387c126b0946ba4044f",
+      "size": 1956803,
+      "policy": "BackupThenReplaceChanged"
+    },
+    {
+      "source": "assets/data/calibration.json",
+      "target": "LeonidaMap/data/calibration.json",
+      "sha256": "e039c317ada747957382be07e58b3c50b5202189e54b47a7ec5d00a78adc1156",
+      "size": 95,
+      "policy": "PreserveExisting"
+    },
+    {
+      "source": "assets/icons/gamersky_atlas.png",
+      "target": "LeonidaMap/icons/gamersky_atlas.png",
+      "sha256": "d78ec377abf8ab15d2ad85a3c75081272427719cb14441856d1b9420e9e9c396",
+      "size": 241006,
+      "policy": "BackupThenReplaceChanged"
+    },
+    {
+      "source": "assets/icons/mapgenie_atlas.png",
+      "target": "LeonidaMap/icons/mapgenie_atlas.png",
+      "sha256": "1d00e6c628c80200313e9aa909994e1892bc9ca0f6280edcfb246396a3d4ed64",
+      "size": 490880,
+      "policy": "BackupThenReplaceChanged"
+    },
+    {
+      "source": "third_party/vicehook/ViceHook.dll",
+      "target": "ViceHook.dll",
+      "sha256": "48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b",
+      "size": 1557504,
+      "policy": "CreateOnlyIfBundledHook"
+    },
+    {
+      "source": "third_party/vicehook/LICENSE",
+      "target": "LeonidaMap/licenses/ViceHook-0.14.2/LICENSE",
+      "sha256": "fe15bbb2017be99571f485bf0c811f8aab5ea858ab18d776c45d077245838cfb",
+      "size": 1091,
+      "policy": "CreateOnlyIfBundledHook"
+    },
+    {
+      "source": "third_party/vicehook/NOTICE.md",
+      "target": "LeonidaMap/licenses/ViceHook-0.14.2/NOTICE.md",
+      "sha256": "af91610c3afc1a297a9cb97241a55d8632acee5abcfc91608c7d6b853b185362",
+      "size": 13075,
+      "policy": "CreateOnlyIfBundledHook"
+    }
+  ]
+}

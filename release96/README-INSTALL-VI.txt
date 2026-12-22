@@ -1,5 +1,5 @@
-﻿LEONIDA NATIVE MAP v1.0.1 – VIETNAMESE EDITION
-ALL-IN-ONE – Windows x64 • 21/12/2026
+﻿LEONIDA NATIVE MAP v1.0.2 – VIETNAMESE EDITION
+ALL-IN-ONE – Windows x64 • 22/12/2026 – FINAL – LƯU HÀNH RIÊNG
 ========================================================
 
 ĐIỀU KIỆN TRƯỚC KHI CÀI
@@ -12,15 +12,17 @@ ALL-IN-ONE – Windows x64 • 21/12/2026
   người dùng xác nhận cài đặt, runtime và rollback trên VODKA thành công.
 - LARP: nhận diện dựa trên thư mục/launcher; chưa nghiệm thu runtime.
   Chỉ tiếp tục nếu phiên bản của bạn thực sự hỗ trợ DLL/ASI cục bộ.
-- v1.0.1 giữ nguyên ASI đã nghiệm thu. Không cam kết tương thích
-  mọi port/build; chỉ dùng trong chế độ chơi đơn.
+- Candidate 2: người dùng xác nhận VODKA/ViceHook 0.29.2, runtime 12/12,
+  cài đặt và rollback thành công. Module 9.9 chỉ chuẩn hóa phát hành;
+  RC đạt 116 PASS, 11 SKIP, 0 FAIL; ZIP Final cần kiểm thử Windows lại.
+  Chưa công bố khi quyền phân phối tài sản chưa rõ. Chỉ dùng chơi đơn.
 - Đóng hoàn toàn game và launcher, không chạy chúng trong lúc cài hoặc
   khôi phục. Không cần quyền admin nếu thư mục game có quyền ghi bình thường.
 
 CÀI ĐẶT
 
 1. Giải nén TOÀN BỘ ZIP vào thư mục riêng ngoài game, ví dụ
-   Downloads\LeonidaNativeMap-v1.0.1-VI-All-in-One.
+   Downloads\LeonidaNativeMap-v1.0.2-VI-All-in-One.
    Đừng chạy trực tiếp trong trình xem ZIP, không copy cả gói vào mods.
 2. Nhấp đúp PREVIEW.bat để xem trước. Không tạo giao dịch, không ghi game.
 3. Nhấp đúp INSTALL.bat. Bộ cài dò VODKA/LARP trong các thư mục phổ biến.
@@ -28,7 +30,9 @@ CÀI ĐẶT
    vodka.exe/larp.exe hoặc nhập đường dẫn đầy đủ. Chọn một thư mục mods
    đang được launcher nạp nếu có nhiều lựa chọn.
 4. Kiểm tra đường dẫn launcher, thư mục mods, ViceHook và danh sách file.
-   Gõ CAI DAT (chữ hoa, không dấu) để xác nhận.
+   Nếu có plugin khi thêm hook, thay hook cũ/không hợp lệ, hoặc tắt menu,
+   bộ cài hỏi riêng DONG Y TUONG THICH. Kiểm tra đúng từng tên file.
+   Gõ CAI DAT (chữ hoa, không dấu) để xác nhận cuối.
    Nếu dữ liệu/icon cũ khác hash, bộ cài hỏi riêng CAP NHAT DU LIEU.
    Nếu chưa muốn thay dữ liệu hiện có, nhấn Enter để hủy toàn bộ cài đặt.
    Với LARP, cần xác nhận TIEP TUC LARP trước do chưa thử runtime.
@@ -40,21 +44,30 @@ CÀI ĐẶT
 
 VICEHOOK
 
-Gói chứa ViceHook 0.14.2 chính thức, nguyên byte, license/NOTICE đầy đủ.
+Gói chứa ViceHook 0.29.2 chính thức, nguyên byte, license/NOTICE đầy đủ.
 Nếu máy đã có đúng bản chính thức cùng phiên bản hoặc bản mới hơn được
 catalog xác minh, đủ API quan sát và không có xung đột, giữ nguyên DLL.
-Nếu chưa có và môi trường phù hợp, cài bản ghim 0.14.2. Hook cũ, chưa
-xác minh, thiếu API, nhiều hook hay xung đột mod: dừng để kiểm tra, không
-ép hạ cấp hay tự sửa. Bản ghim không phải bản mới nhất và không phải
-phiên bản tối thiểu tuyệt đối. Không kèm ViceMenu, proxy loader, SDK hay
-game; không tự tải hay cập nhật qua Internet. Nếu phiên bản mới không có
-trong catalog, cần kiểm tra thêm (không thay DLL thủ công để ép cài).
+Nếu chưa có, đề xuất cài bản ghim 0.29.2 kể cả khi có mod khác.
+Mod thông thường (ví dụ cnf_viethoa.asi) được bảo toàn, không bị tắt.
+ViceHook.dll cũ đã xác minh hoặc không hợp lệ đúng tên trong mods đã chọn:
+đề xuất sao lưu và thay bản ghim, cần xác nhận riêng. Hook chính thức
+mới hơn đủ API được giữ; nếu thiếu API/game build thì dừng, không ép hạ
+cấp. Hook x64 hợp lệ chưa xác minh: giữ nguyên, chặn cài để kiểm tra.
+ViceMenu chưa xác minh đi cùng hook mới hơn cũng được giữ để kiểm tra.
+Nhiều hook, hook đổi tên/nằm ngoài đích hoặc bị tắt vẫn chặn.
+Menu/trainer khác, hoặc ViceMenu không khớp bản hook: dựa trên tên/
+catalog để đề xuất đổi tên thành .disabled (không xóa; lưu backup).
+Tên file không chứng minh chức năng hay xung đột; hãy kiểm tra danh sách
+trước DONG Y TUONG THICH. Không tự tắt file Việt hóa. Nếu có đích .disabled
+trùng tên hoặc menu nghi ngờ nằm ngoài mods đã chọn, dừng để kiểm tra.
+ViceMenu chính thức khớp bản hook được giữ. Không kèm ViceMenu mới,
+proxy loader, SDK hay game. Không tự tải/cập nhật qua Internet.
 
 DỮ LIỆU ĐƯỢC BẢO TOÀN
 
-Không ghi đè progress.json, INI, calibration hiện có, ViceMenu hoặc mod
-khác. File trùng hash giữ nguyên. Chỉ cập nhật ASI hoặc dữ liệu/icon
-đã đồng ý sau sao lưu. Không cài hay thay Standalone Map. Nếu đang chạy
+Không ghi đè progress.json, INI, calibration hiện có hoặc mod thông
+thường. Chỉ thay hook cũ hoặc tắt menu được xác nhận riêng như trên.
+File trùng hash giữ nguyên; dữ liệu/icon khác hash cần xác nhận riêng. Không cài hay thay Standalone Map. Nếu đang chạy
 Standalone Map, bộ cài chặn thay vì tự gỡ.
 
 KHÔI PHỤC
@@ -62,6 +75,8 @@ KHÔI PHỤC
 - Nhấp đúp ROLLBACK.bat. Chọn đúng ID giao dịch; xem launcher, mods, backup.
   Gõ KHOI PHUC (chữ hoa) để xác nhận. Giao dịch đã commit sẽ rollback;
   giao dịch dang dở sẽ recover.
+- Dùng ROLLBACK.bat của Candidate 2 (9.8A) cho giao dịch 9.5/9.8/9.8A;
+  khả năng đọc journal cũ cần kiểm thử Windows; bộ cài cũ không đọc journal mới.
 - Nhật ký và backup nằm ngoài game:
   %LOCALAPPDATA%\LeonidaNativeMap\Installer\Transactions\<ID>
 - Nếu cài thất bại thông thường, bộ cài tự rollback khi an toàn. Nếu máy
@@ -71,6 +86,9 @@ KHÔI PHỤC
   mới phụ thuộc hook, hoặc thứ tự giao dịch không an toàn, dừng để kiểm tra.
   Tạo một bản backup độc lập trước lần cài đầu tiên. Journal không đảm bảo
   phục hồi nếu thiết bị lưu trữ hỏng; không cam kết mọi ACL/timestamp.
+- Menu đã tắt được đổi tên về tên cũ nếu hash và đường dẫn vẫn hợp lệ.
+  Hook cũ được khôi phục từ backup; mod đã có trước cài được giữ nguyên.
+  Nếu phát hiện mod mới/thay đổi hoặc menu .disabled bị sửa, dừng.
 - Rollback chỉ khôi phục thay đổi của giao dịch, không phải gỡ toàn bộ
   Native Map hay xóa progress.
 

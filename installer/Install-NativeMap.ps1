@@ -28,7 +28,7 @@ else {
     if($p.SelectedMods){Write-Host ('Thư mục mods được đề xuất: '+$p.SelectedMods.Path)}
     if($p.Dependency){Write-Host ('Quyết định ViceHook: '+$p.Dependency.Decision);if($p.Dependency.Existing -and $p.Dependency.Existing.OfficialVersion){Write-Host ('ViceHook đã xác minh: '+$p.Dependency.Existing.OfficialVersion)}}
     Write-Host ('Kết quả: '+$p.Status)
-    $actionVi=@{AwaitWindowsBuild='Chờ build ASI Windows';Create='Dự kiến thêm';KeepSame='Giữ nguyên (trùng hash)';PreserveExisting='Bảo toàn bản hiện có';BackupThenReplace='Cần sao lưu trước khi cập nhật';ReviewConflict='Xung đột, không ghi'}
+    $actionVi=@{AwaitWindowsBuild='Chờ build ASI Windows';Create='Dự kiến thêm';KeepSame='Giữ nguyên (trùng hash)';PreserveExisting='Bảo toàn bản hiện có';BackupThenReplace='Cần sao lưu trước khi cập nhật';ReviewConflict='Xung đột, không ghi';DisableMenu='Dự kiến sao lưu và vô hiệu hóa menu (.disabled)'}
     foreach($a in $p.Actions){Write-Host ('  '+$actionVi[$a.Action]+' | '+$a.Target)}
     if($p.Status -eq 'PreviewReady'){Write-Host 'Kế hoạch hợp lệ để xem xét. CHƯA cài đặt: còn chờ ASI và cơ chế giao dịch 9.5.' -ForegroundColor Green}
     else {

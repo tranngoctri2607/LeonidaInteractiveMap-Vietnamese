@@ -1,7 +1,7 @@
 # Module 9.4 – automatic discovery and read-only install preview (PS 5.1 syntax).
 Set-StrictMode -Version Latest
 $script:Root=Split-Path -Parent $PSScriptRoot
-$script:InventoryHash='237ffbe5e4b520380dfc0e4cd3d120d61cfadee8a1f214f7643de93147f28a5e'
+$script:InventoryHash='c3dc6a4a9f2babdab6ac07ea58d4c802af1e1abea758e42c897eb8df0eb9ad1a'
 Import-Module (Join-Path $PSScriptRoot 'DependencyManager.psm1') -Force
 
 function Get-LocalPath([string]$Path) {
@@ -141,17 +141,24 @@ function Get-AssetPlan([string]$ModsPath,$Dep) {
     foreach($entry in $m.files){
         $src=Get-SafePathFact (Join-Path $script:Root $entry.source)
         if(!$src.Exists -or $src.IsDirectory -or $src.Item.Length -ne $entry.size -or (Get-FileHash -LiteralPath $src.Path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $entry.sha256){throw "Payload checksum/size mismatch: $($entry.source)"}
-        if($entry.policy -eq 'CreateOnlyIfBundledHook' -and $Dep.Decision -ne 'PlanInstallBundled'){continue}
+        if($entry.policy -eq 'CreateOnlyIfBundledHook' -and !$Dep.ProposeBundledInstall){continue}
         $dest=Get-SafePathFact (Join-Path $ModsPath $entry.target)
         if($dest.Exists -and $dest.IsDirectory){throw "Destination is a directory: $($entry.target)"}
         $hash=$null;if($dest.Exists){$hash=(Get-FileHash -LiteralPath $dest.Path -Algorithm SHA256).Hash.ToLowerInvariant()}
-        if(!$dest.Exists){$action='Create'}elseif($entry.policy -eq 'PreserveExisting'){$action='PreserveExisting'}elseif($hash -eq $entry.sha256){$action='KeepSame'}elseif($entry.policy -eq 'CreateOnlyIfBundledHook'){$action='ReviewConflict';$conflicts+=$entry.target}else{$action='BackupThenReplace'}
+        if(!$dest.Exists){$action='Create'}elseif($entry.policy -eq 'PreserveExisting'){$action='PreserveExisting'}elseif($hash -eq $entry.sha256){$action='KeepSame'}elseif($entry.target -ceq 'ViceHook.dll' -and $Dep.Decision -eq 'PlanReplaceBundled' -and $hash -ceq $Dep.Existing.Sha256){$action='BackupThenReplace'}elseif($entry.policy -eq 'CreateOnlyIfBundledHook'){$action='ReviewConflict';$conflicts+=$entry.target}else{$action='BackupThenReplace'}
         $out+=[pscustomobject]@{Target=$entry.target;Destination=$dest.Path;Action=$action;ExistingHash=$hash;SourceHash=$entry.sha256;Policy=$entry.policy}
+    }
+    foreach($menu in $Dep.MenuDisable){
+        $active=Get-SafePathFact (Join-Path $ModsPath $menu.Name)
+        $disabled=Get-SafePathFact ($active.Path+'.disabled')
+        if(!$active.Exists -or $active.IsDirectory -or $active.Path -ine $menu.Path -or $disabled.Exists){throw 'Menu destination changed or disabled file exists'}
+        if((Get-FileHash -LiteralPath $active.Path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $menu.Sha256){throw 'Menu changed during inspection'}
+        $out+=[pscustomobject]@{Target=$menu.Name;Destination=$active.Path;Action='DisableMenu';ExistingHash=$menu.Sha256;SourceHash=$null;Policy='ExplicitMenuApproval'}
     }
     [pscustomobject]@{Actions=$out;Conflicts=$conflicts}
 }
 function New-InstallResult($Status,$Reason,$Discovery,$Loader,$Candidates,$Target,$Dep,$Actions,$Warnings,$Running){
-    [pscustomobject]@{Stage='9.4';Status=$Status;Reason=$Reason;ReadOnly=$true;WriteEnabled=$false;RequiresConfirmation=$true;PayloadReady=$false;RuntimeCompatibility='NotVerified';Discovery=$Discovery;Launcher=$Loader;ModsCandidates=@($Candidates);SelectedMods=$Target;Dependency=$Dep;Actions=@($Actions);Warnings=@($Warnings);RunningProcesses=@($Running);Protected=@('progress.json','LeonidaNativeMap.ini','existing calibration.json','ViceHook.ini','ViceMenu.ini','ViceMenu.asi','scripts/','Standalone Map','other mods')}
+    [pscustomobject]@{Stage='9.4';Status=$Status;Reason=$Reason;ReadOnly=$true;WriteEnabled=$false;RequiresConfirmation=$true;PayloadReady=$false;RuntimeCompatibility='NotVerified';Discovery=$Discovery;Launcher=$Loader;ModsCandidates=@($Candidates);SelectedMods=$Target;Dependency=$Dep;Actions=@($Actions);Warnings=@($Warnings);RunningProcesses=@($Running);Protected=@('progress.json','LeonidaNativeMap.ini','existing calibration.json','ViceHook.ini','ViceMenu.ini','ViceMenu.asi unless explicitly approved for disable','scripts/','Standalone Map','other mods')}
 }
 function Get-LeonidaInstallerPlan {
     [CmdletBinding()]

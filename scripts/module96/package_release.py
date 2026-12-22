@@ -12,9 +12,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / "release96"
-TOP = "LeonidaNativeMap-v1.0.1-VI-All-in-One"
-MANIFEST_PIN = "c44ff566699465fead9577774b90f29ca3c61cb241eed9c10998fb7cdabc1ed2"
-INVENTORY_PIN = "237ffbe5e4b520380dfc0e4cd3d120d61cfadee8a1f214f7643de93147f28a5e"
+TOP = "LeonidaNativeMap-v1.0.2-VI-All-in-One"
+MANIFEST_PIN = "b05e5f6dd771342240e759a1b32de76ff6af63011e47f6db85d9d3197f1c6d27"
+INVENTORY_PIN = "c3dc6a4a9f2babdab6ac07ea58d4c802af1e1abea758e42c897eb8df0eb9ad1a"
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -59,6 +59,7 @@ def package(output):
         "installer/manifest.json",
         "installer/vicehook-known-releases.json",
         "installer/install-plan-manifest.json",
+        "installer/install-plan-manifest-v0142-legacy.json",
         "assets/data/calibration.json",
         "assets/data/gamersky.json",
         "assets/data/mapgenie.json",
@@ -101,13 +102,15 @@ def package(output):
         raise ValueError(f"Native source fingerprint changed: {fingerprint}")
     if sha(files["installer/install-plan-manifest.json"]) != INVENTORY_PIN:
         raise ValueError("Unapproved Native install inventory")
+    if sha(files["installer/install-plan-manifest-v0142-legacy.json"]) != "237ffbe5e4b520380dfc0e4cd3d120d61cfadee8a1f214f7643de93147f28a5e":
+        raise ValueError("Legacy rollback inventory mismatch")
     inv = json.loads(files["installer/install-plan-manifest.json"])
     for entry in inv["files"]:
         b = files[entry["source"]]
         if sha(b) != entry["sha256"] or len(b) != entry["size"]:
             raise ValueError(f"Unapproved inventory file: {entry['source']}")
     dep = json.loads(files["installer/manifest.json"])["dependency"]
-    for pinned in [dep["official_bundle"], dep["binary"], dep["known_releases"], *dep["licenses"]]:
+    for pinned in [dep["bundle_evidence"], dep["binary"], dep["known_releases"], *dep["licenses"]]:
         if sha(files[pinned["path"]]) != pinned["sha256"]:
             raise ValueError(f"Dependency integrity error: {pinned['path']}")
     if sha(files["third_party/vicehook/ViceHook.dll"]) != m["dependency"]["sha256"]:

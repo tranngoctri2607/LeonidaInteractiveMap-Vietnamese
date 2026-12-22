@@ -59,7 +59,7 @@ function Get-LeonidaCTestEvidence([string]$Path){
 function Get-LeonidaReleasePin([string]$PayloadFolder){
     $f=& $script:Planner {param($p) Get-SafePathFact $p} (Join-Path $script:Root 'release-manifest.json')
     if(!$f.Exists){return $null}
-    if($f.IsDirectory -or $f.Item.Length -gt 16KB -or (Get-FileHash -LiteralPath $f.Path -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'c44ff566699465fead9577774b90f29ca3c61cb241eed9c10998fb7cdabc1ed2'){throw 'Pinned 9.6 release manifest missing or modified'}
+    if($f.IsDirectory -or $f.Item.Length -gt 16KB -or (Get-FileHash -LiteralPath $f.Path -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'b05e5f6dd771342240e759a1b32de76ff6af63011e47f6db85d9d3197f1c6d27'){throw 'Pinned 9.6 release manifest missing or modified'}
     $m=[IO.File]::ReadAllText($f.Path)|ConvertFrom-Json -ErrorAction Stop
     $expected=& $script:Planner {param($p) Get-SafePathFact $p} (Join-Path $script:Root 'payload')
     $selected=& $script:Planner {param($p) Get-SafePathFact $p} $PayloadFolder

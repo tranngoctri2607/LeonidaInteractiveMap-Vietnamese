@@ -1,14 +1,14 @@
-# Module 9.3: read-only dependency inspection. Windows PowerShell 5.1 syntax.
+# Module 9.8: read-only dependency and compatibility inspection. Windows PowerShell 5.1 syntax.
 Set-StrictMode -Version Latest
 $script:PackageRoot = Split-Path -Parent $PSScriptRoot
 $script:MaxBinaryBytes = 64MB
-$script:BundledVersion = '0.14.2'
-$script:DllSha = '48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b'
-$script:CatalogSha = '7e36f737e3653c91c124b423a839ad151006841a70fd85efc92421a7731beb97'
-$script:BundleSha = '28de9a0b894a926601aa3487bbdfd62cad2989f77dec132163719f5c83a81c0e'
+$script:BundledVersion = '0.29.2'
+$script:DllSha = '46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0'
+$script:CatalogSha = '702332b7879f142b956ec9825c5b9288f335256779a0216f6e52328aa2f7c3de'
+$script:BundleSha = '72b9356a3600ff18dbf337bcb0f2287bb07acc06bc5eeec1a304429afe649284'
 $script:LicenseHashes = @{
     'LICENSE' = 'fe15bbb2017be99571f485bf0c811f8aab5ea858ab18d776c45d077245838cfb'
-    'NOTICE.md' = 'af91610c3afc1a297a9cb97241a55d8632acee5abcfc91608c7d6b853b185362'
+    'NOTICE.md' = '9abe4bd8b4924e838dd43582a05581760c42d617ac3e5cdd3250afa29f646f8c'
 }
 $script:RequiredApis = @('scriptRegister','scriptUnregister','scriptWait','nativeInit','nativePush64','nativeCall','nativeExists','keyboardHandlerRegister','keyboardHandlerUnregister','blockGameInput','getPadState','gameInView','showNotification','logLine','getHookVersion','getGameVersion','getGameBase')
 
@@ -106,11 +106,11 @@ function Get-DependencyContext {
     if ((Get-Sha256Bytes $catalogBytes) -ne $script:CatalogSha -or $m.dependency.known_releases.sha256 -ne $script:CatalogSha) { throw 'Official catalog checksum mismatch' }
     $cat = [Text.Encoding]::UTF8.GetString($catalogBytes) | ConvertFrom-Json -ErrorAction Stop
     $bundle = Read-BoundedFile (Join-Path $vendor 'vicehook-bundle.json') 1MB
-    if ((Get-Sha256Bytes $bundle) -ne $script:BundleSha -or $m.dependency.official_bundle.sha256 -ne $script:BundleSha) { throw 'Pinned bundle checksum mismatch' }
+    if ((Get-Sha256Bytes $bundle) -ne $script:BundleSha -or $m.dependency.bundle_evidence.sha256 -ne $script:BundleSha) { throw 'Pinned bundle checksum mismatch' }
     $sidecar = [Text.Encoding]::UTF8.GetString((Read-BoundedFile (Join-Path $vendor 'vicehook-bundle.json.sha256') 4096))
     if ($sidecar.Trim() -notmatch ('^'+$script:BundleSha+'\s+\*?vicehook-bundle\.json$')) { throw 'Pinned bundle checksum sidecar mismatch' }
     $binary = Read-BoundedFile (Join-Path $vendor 'ViceHook.dll')
-    if ($m.schema -ne 1 -or $m.module -ne '9.3' -or $m.dependency.version -ne $script:BundledVersion -or $m.dependency.architecture -ne 'x64' -or $m.dependency.binary.sha256 -ne $script:DllSha -or $m.dependency.binary.path -ne 'third_party/vicehook/ViceHook.dll' -or $m.dependency.binary.target_name -ne 'ViceHook.dll' -or $m.dependency.binary.size -ne 1557504 -or ($binary.Length -ne 1557504) -or (Get-Sha256Bytes $binary) -ne $script:DllSha) { throw 'Pinned DLL or manifest mismatch' }
+    if ($m.schema -ne 1 -or $m.module -ne '9.3' -or $m.dependency.version -ne $script:BundledVersion -or $m.dependency.architecture -ne 'x64' -or $m.dependency.binary.sha256 -ne $script:DllSha -or $m.dependency.binary.path -ne 'third_party/vicehook/ViceHook.dll' -or $m.dependency.binary.target_name -ne 'ViceHook.dll' -or $m.dependency.binary.size -ne 2813704 -or ($binary.Length -ne 2813704) -or (Get-Sha256Bytes $binary) -ne $script:DllSha) { throw 'Pinned DLL or manifest mismatch' }
     if (($m.dependency.observed_native_bindings -join ',') -cne ($script:RequiredApis -join ',')) { throw 'Native API manifest mismatch' }
     foreach ($name in $script:LicenseHashes.Keys) {
         if ((Get-Sha256Bytes (Read-BoundedFile (Join-Path $vendor $name) 1MB)) -ne $script:LicenseHashes[$name]) { throw "License checksum mismatch: $name" }
@@ -169,20 +169,54 @@ function Get-OnlineIdentification([string]$Path,[string]$Hash,[long]$Size,[strin
     } catch { [pscustomobject]@{Matched=$false;Version=$null;GameBuildListed=$false;Error=$_.Exception.Message} }
 }
 function New-Plan($Decision,$Reason,$Dirs,$Candidates,$Warnings,$BundleVersion,$Existing,$OnlineStatus,$MissingApis) {
-    $mayInstall = $Decision -eq 'PlanInstallBundled'
-    $canProceed = $Decision -in @('PlanInstallBundled','KeepOfficialSame','KeepOfficialNewer')
+    $mayInstall = $Decision -in @('PlanInstallBundled','PlanReplaceBundled')
+    $canProceed = $Decision -in @('PlanInstallBundled','PlanReplaceBundled','KeepOfficialSame','KeepOfficialNewer')
     [pscustomobject]@{
         Decision=$Decision; Reason=$Reason; ReadOnly=$true; CanProceedToInstallerPlanning=$canProceed; ProposeBundledInstall=$mayInstall
-        RequiresUserConfirmation=($Decision -eq 'PlanInstallBundled' -or $Decision -like 'Review*'); Blocked=(-not $canProceed); BundleVersion=$BundleVersion
+        RequiresUserConfirmation=($mayInstall -or $Decision -like 'Review*'); Blocked=(-not $canProceed); BundleVersion=$BundleVersion
         Existing=$Existing; MissingApis=@($MissingApis); OnlineStatus=$OnlineStatus; RuntimeCompatibility='NotVerified'
-        CheckedDirectories=@($Dirs); Candidates=@($Candidates); Warnings=@($Warnings)
+        CheckedDirectories=@($Dirs); Candidates=@($Candidates); Warnings=@($Warnings); ExistingPlugins=@(); MenuDisable=@()
     }
+}
+function Test-MenuCandidateName([string]$Name) {
+    # Only a basename; exclude native maps, hook and localisation files.
+    $Name -match '^[A-Za-z0-9][A-Za-z0-9 _.-]{0,115}\.(asi|dll)$' -and
+    $Name -match '(menu|trainer)' -and
+    $Name -notmatch '(viethoa|locali[sz]|translation|language|^Leonida|^ViceHook)'
+}
+function Complete-CompatibilityPlan($Plan,$Plugins,$Menus,[string]$Target,[string]$EffectiveVersion) {
+    $Plan.ExistingPlugins=@($Plugins | Sort-Object Path)
+    if(!$Plan.CanProceedToInstallerPlanning){return $Plan}
+    $disable=@()
+    foreach($menu in @($Menus | Sort-Object Path)){
+        # A matching official ViceMenu is not an alternative hook/menu.
+        if($menu.OfficialVersion -and $menu.OfficialVersion -eq $EffectiveVersion){continue}
+        if($menu.Name -ieq 'ViceMenu.asi' -and [version]$EffectiveVersion -gt [version]$script:BundledVersion){
+            $Plan.Decision='ReviewMenuMismatch';$Plan.Reason='ViceMenu for a newer hook is not verified; preserve both for review.'
+            $Plan.CanProceedToInstallerPlanning=$false;$Plan.Blocked=$true;$Plan.ProposeBundledInstall=$false;$Plan.RequiresUserConfirmation=$true;return $Plan
+        }
+        if($menu.Directory -ine $Target){
+            $Plan.Decision='ReviewMenuOutsideTarget';$Plan.Reason='A possible alternative menu is outside the selected mods folder; review its load path.'
+            $Plan.CanProceedToInstallerPlanning=$false;$Plan.Blocked=$true;$Plan.ProposeBundledInstall=$false;$Plan.RequiresUserConfirmation=$true
+            return $Plan
+        }
+        if(Test-Path -LiteralPath ($menu.Path+'.disabled') -ErrorAction Stop){
+            $Plan.Decision='ReviewDisabledMenuCollision';$Plan.Reason='A disabled menu backup already exists; do not overwrite it.'
+            $Plan.CanProceedToInstallerPlanning=$false;$Plan.Blocked=$true;$Plan.ProposeBundledInstall=$false;$Plan.RequiresUserConfirmation=$true
+            return $Plan
+        }
+        $disable+=$menu
+    }
+    $Plan.MenuDisable=@($disable)
+    if($disable.Count){$Plan.RequiresUserConfirmation=$true;$Plan.Warnings+= 'Possible alternative menu(s) by filename or mismatched ViceMenu: explicit approval required to disable. This is not proof of runtime conflict.'}
+    if($Plugins.Count){$Plan.Warnings+= 'Other existing plugins are preserved; runtime compatibility is not verified.'}
+    $Plan
 }
 function Get-LeonidaDependencyPlan {
     [CmdletBinding()]
     param([Parameter(Mandatory=$true)][string]$ModsFolder,[string[]]$OtherLoadDirectories=@(),[string[]]$HookProbeDirectories=@(),[switch]$AllowMissingModsFolder,[switch]$OnlineLookup,[string]$OnlineVersionHint)
     $ErrorActionPreference='Stop'
-    $dirs=@(); $candidates=@(); $warnings=@(); $active=@(); $disabled=@(); $otherPlugins=@(); $menus=@(); $incomplete=$false; $onlineStatus='NotRequested'
+    $dirs=@(); $candidates=@(); $warnings=@(); $active=@(); $disabled=@(); $otherPlugins=@(); $menus=@(); $plugins=@(); $incomplete=$false; $onlineStatus='NotRequested'
     try { $ctx=Get-DependencyContext } catch { return New-Plan 'BlockInvalidPackage' $_.Exception.Message @() @() @() $script:BundledVersion $null $onlineStatus @() }
     try {
         $targetPath=[IO.Path]::GetFullPath($ModsFolder)
@@ -213,7 +247,7 @@ function Get-LeonidaDependencyPlan {
                 }
                 if ($f.Name -match '^ViceHook\.dll\.(off|disabled)$') { $disabled+= $f.FullName; continue }
                 if ($f.Name -notmatch '\.(dll|asi)$') { continue }
-                $exact=$f.Name -ieq 'ViceHook.dll'; $hookName=$f.Name -match '^ViceHook.*\.(dll|asi)$'; $isMenu=$f.Name -ieq 'ViceMenu.asi'
+                $exact=$f.Name -ieq 'ViceHook.dll'; $hookName=$f.Name -match '^ViceHook.*\.(dll|asi)$'; $isMenu=Test-MenuCandidateName $f.Name
                 if ($f.Name -notin @('ViceHook.dll','LeonidaNativeMap.asi') -and ($dir -in $normalDirs -or $f.Name -match '\.asi$')) { $otherPlugins+=$f.FullName }
                 if ($f.Name -ieq 'LeonidaMap.asi') { $warnings+='Standalone Map is active; installer must not install alongside it.' }
                 try {
@@ -221,8 +255,9 @@ function Get-LeonidaDependencyPlan {
                     # Detect renamed copies without loading them; name-based suspicion is also preserved.
                     $hookApis=($pe.Valid -and ('getHookBuild' -cin $pe.Exports -or ('scriptRegister' -cin $pe.Exports -and 'scriptWait' -cin $pe.Exports -and 'nativeInit' -cin $pe.Exports -and 'nativeCall' -cin $pe.Exports)))
                     $hash=$null
-                    if ($exact -or $hookName -or $hookApis -or $isMenu) { $hash=Get-Sha256Bytes $b }
-                    if ($isMenu) { $menus+=[pscustomobject]@{Path=$f.FullName;Sha256=$hash;OfficialVersion=$(if ($ctx.Lookup.ContainsKey($hash) -and $ctx.Lookup[$hash].name -eq 'ViceMenu.asi') {$ctx.Lookup[$hash].version} else {$null})} }
+                    if ($exact -or $hookName -or $hookApis -or $isMenu -or $f.FullName -in $otherPlugins) { $hash=Get-Sha256Bytes $b }
+                    if ($f.FullName -in $otherPlugins) { $plugins+=[pscustomobject]@{Path=$f.FullName;Sha256=$hash} }
+                    if ($isMenu -and !$hookApis -and !$hookName -and ($f.FullName -in $otherPlugins -or $f.Name -ieq 'ViceMenu.asi')) { $menus+=[pscustomobject]@{Path=$f.FullName;Directory=$dir;Name=$f.Name;Sha256=$hash;OfficialVersion=$(if ($f.Name -ieq 'ViceMenu.asi' -and $ctx.Lookup.ContainsKey($hash) -and $ctx.Lookup[$hash].name -eq 'ViceMenu.asi') {$ctx.Lookup[$hash].version} else {$null})} }
                     if ($exact -or $hookName -or $hookApis) {
                         $known=$null; if ($ctx.Lookup.ContainsKey($hash) -and $ctx.Lookup[$hash].name -eq 'ViceHook.dll') {$known=$ctx.Lookup[$hash]}
                         $c=[pscustomobject]@{Path=$f.FullName;ExactName=$exact;InTarget=($dir -eq $targetPath);Size=$b.Length;Sha256=$hash;PeValid=$pe.Valid;PeError=$pe.Error;MissingApis=@($script:RequiredApis | Where-Object { $_ -cnotin $pe.Exports });OfficialVersion=$(if ($null -ne $known) {$known.version} else {$null});Evidence=$(if ($null -ne $known) {'OfficialCatalog'} else {'Unknown'});GameBuildEvidence='NotVerified'}
@@ -240,24 +275,31 @@ function Get-LeonidaDependencyPlan {
     if (@($otherPlugins | Where-Object { [IO.Path]::GetFileName($_) -ieq 'LeonidaMap.asi' }).Count -gt 0) {return New-Plan 'BlockStandaloneActive' 'Standalone Map must not be modified or coexist with Native Map.' $dirs $candidates $warnings $ctx.Version $null $onlineStatus @()}
     if ($active.Count -eq 0) {
         if ($disabled.Count) {return New-Plan 'BlockDisabledHook' 'Respect disabled ViceHook; do not reactivate.' $dirs $candidates $warnings $ctx.Version $null $onlineStatus @()}
-        if ($otherPlugins.Count) { $warnings+=('Existing plugins may depend on another hook: '+($otherPlugins -join '; ')); return New-Plan 'ReviewMissingWithPlugins' 'No hook found, but existing plugins require review before adding one.' $dirs $candidates $warnings $ctx.Version $null $onlineStatus @() }
-        return New-Plan 'PlanInstallBundled' 'No hook found in supplied directories; propose pinned payload after user confirmation.' $dirs $candidates $warnings $ctx.Version $null $onlineStatus @()
+        $plan=New-Plan 'PlanInstallBundled' 'No hook found; propose pinned payload while preserving existing plugins.' $dirs $candidates $warnings $ctx.Version $null $onlineStatus @()
+        return Complete-CompatibilityPlan $plan $plugins $menus $targetPath $ctx.Version
     }
     $c=$active[0]
     if (!$c.ExactName -or !$c.InTarget) { return New-Plan 'BlockHookOutsideTarget' 'A suspected hook is renamed or outside selected mods folder; resolving loader path is required.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis }
-    if (!$c.PeValid) { return New-Plan 'BlockInvalidExistingHook' 'Existing DLL is invalid or not x64; preserve it.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis }
+    if (!$c.PeValid) {
+        $plan=New-Plan 'PlanReplaceBundled' 'Invalid exact-name ViceHook in selected mods; propose backup and replacement, only with explicit approval.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis
+        return Complete-CompatibilityPlan $plan $plugins $menus $targetPath $ctx.Version
+    }
     if ($null -eq $c.OfficialVersion -and $OnlineLookup) {
         $onlineStatus='Attempted'; $o=Get-OnlineIdentification $c.Path $c.Sha256 $c.Size $OnlineVersionHint
         if ($o.Matched) { $onlineStatus='MatchedOfficialManifest'; $c.OfficialVersion=$o.Version; $c.Evidence='OfficialHttpsManifest'; $c.GameBuildEvidence=$(if($o.GameBuildListed){'ListedByRelease'}else{'NotListedByRelease'}) }
         else { $onlineStatus='Unconfirmed'; $warnings+=('Online identification did not establish provenance: '+$o.Error) }
     }
-    if ($null -eq $c.OfficialVersion) {return New-Plan 'ReviewUnknownHook' 'Unknown or modified DLL: preserve, never infer official identity from version text.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis}
-    foreach ($menu in $menus) {if (!$menu.OfficialVersion -or $menu.OfficialVersion -ne $c.OfficialVersion) { $warnings+=('Existing ViceMenu version is unknown or differs: '+$menu.Path) }}
+    if ($null -eq $c.OfficialVersion) {
+        return New-Plan 'ReviewUnknownHook' 'Unverified valid x64 hook: preserve it; version may be newer. Obtain official hash evidence before installing.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis
+    }
     if ($c.GameBuildEvidence -eq 'NotListedByRelease') {return New-Plan 'ReviewGameBuild' 'Official manifest does not list the target game build; preserve existing DLL.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis}
-    if ([version]$c.OfficialVersion -lt [version]$ctx.Version) { return New-Plan 'ReviewOlderOfficial' 'Older official hook; keep it until an explicitly approved upgrade and backup plan. Runtime not certified.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis }
+    if ([version]$c.OfficialVersion -lt [version]$ctx.Version) {
+        $plan=New-Plan 'PlanReplaceBundled' 'Older official hook; propose backup and upgrade with explicit approval.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis
+        return Complete-CompatibilityPlan $plan $plugins $menus $targetPath $ctx.Version
+    }
     if ($c.MissingApis.Count -gt 0) {return New-Plan 'ReviewMissingApis' 'Official hook lacks one or more observed Native Map API exports; preserve existing DLL.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis}
-    if (@($menus | Where-Object { !$_.OfficialVersion -or $_.OfficialVersion -ne $c.OfficialVersion }).Count -gt 0) { return New-Plan 'ReviewMenuMismatch' 'Existing ViceMenu is not confirmed to match the hook; do not replace either.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus $c.MissingApis }
     $decision='KeepOfficialSame'; if ([version]$c.OfficialVersion -gt [version]$ctx.Version) {$decision='KeepOfficialNewer'}
-    return New-Plan $decision 'Keep official hook; all 17 observed exports present. Runtime compatibility still requires testing.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus @()
+    $plan=New-Plan $decision 'Keep official hook; all 17 observed exports present. Runtime compatibility still requires testing.' $dirs $candidates $warnings $ctx.Version $c $onlineStatus @()
+    return Complete-CompatibilityPlan $plan $plugins $menus $targetPath $c.OfficialVersion
 }
 Export-ModuleMember -Function Get-LeonidaDependencyPlan

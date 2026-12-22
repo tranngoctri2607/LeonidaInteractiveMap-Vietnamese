@@ -53,22 +53,22 @@
     {
       "source": "third_party/vicehook/ViceHook.dll",
       "target": "ViceHook.dll",
-      "sha256": "48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b",
-      "size": 1557504,
+      "sha256": "46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0",
+      "size": 2813704,
       "policy": "CreateOnlyIfBundledHook"
     },
     {
       "source": "third_party/vicehook/LICENSE",
-      "target": "LeonidaMap/licenses/ViceHook-0.14.2/LICENSE",
+      "target": "LeonidaMap/licenses/ViceHook-0.29.2/LICENSE",
       "sha256": "fe15bbb2017be99571f485bf0c811f8aab5ea858ab18d776c45d077245838cfb",
       "size": 1091,
       "policy": "CreateOnlyIfBundledHook"
     },
     {
       "source": "third_party/vicehook/NOTICE.md",
-      "target": "LeonidaMap/licenses/ViceHook-0.14.2/NOTICE.md",
-      "sha256": "af91610c3afc1a297a9cb97241a55d8632acee5abcfc91608c7d6b853b185362",
-      "size": 13075,
+      "target": "LeonidaMap/licenses/ViceHook-0.29.2/NOTICE.md",
+      "sha256": "9abe4bd8b4924e838dd43582a05581760c42d617ac3e5cdd3250afa29f646f8c",
+      "size": 15829,
       "policy": "CreateOnlyIfBundledHook"
     }
   ]

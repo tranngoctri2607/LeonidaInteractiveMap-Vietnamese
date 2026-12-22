@@ -74,7 +74,7 @@ try {
     $v=Loader 'disabled-hook';Copy-Item $bundle (Join-Path $v 'mods/ViceHook.dll.off');$null=Check 'disabled hook' 'BlockDependencyReview' @{LauncherPath=$v} 'BlockDisabledHook'
     $v=Loader 'disabled-native';Put (Join-Path $v 'mods/LeonidaNativeMap.asi.disabled') 'disabled';$null=Check 'disabled native' 'BlockUnsafeOrUnreadablePath' @{LauncherPath=$v}
     $v=Loader 'asset-directory';$null=New-TestDirectory (Join-Path $v 'mods/LeonidaMap/data/native_vi.json');$null=Check 'asset destination is a directory' 'BlockUnsafeOrUnreadablePath' @{LauncherPath=$v}
-    $v=Loader 'license-conflict';Put (Join-Path $v 'mods/LeonidaMap/licenses/ViceHook-0.14.2/LICENSE') 'not our license';$p=Check 'license collision' 'ReviewPayloadConflict' @{LauncherPath=$v} 'PlanInstallBundled';Action $p 'LeonidaMap/licenses/ViceHook-0.14.2/LICENSE' 'ReviewConflict'
+    $v=Loader 'license-conflict';Put (Join-Path $v 'mods/LeonidaMap/licenses/ViceHook-0.29.2/LICENSE') 'not our license';$p=Check 'license collision' 'ReviewPayloadConflict' @{LauncherPath=$v} 'PlanInstallBundled';Action $p 'LeonidaMap/licenses/ViceHook-0.29.2/LICENSE' 'ReviewConflict'
     $v=Loader 'linked-path' -NoMods;$m=New-TestDirectory (Join-Path $temp 'real-mods');$link=Join-Path $v 'mods'
     try {New-Item -ItemType SymbolicLink -Path $link -Target $m -ErrorAction Stop|Out-Null}catch{$script:skipped++;Write-Host 'SKIP symlink creation not permitted'}
     if(Test-Path -LiteralPath $link){$null=Check 'linked mods rejected' 'BlockUnsafeOrUnreadablePath' @{LauncherPath=$v};[IO.Directory]::Delete($link)}

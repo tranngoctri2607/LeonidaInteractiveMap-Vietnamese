@@ -4,28 +4,24 @@
   "status": "read-only-dependency-manager",
   "dependency": {
     "name": "ViceHook",
-    "version": "0.14.2",
+    "version": "0.29.2",
     "version_role": "pinned-payload-not-minimum-version",
     "architecture": "x64",
     "game_builds": [
       "1.0.2.1"
     ],
-    "source_release": "https://github.com/0x000NULL/vicehook/releases/tag/v0.14.2",
+    "source_release": "https://github.com/0x000NULL/vicehook/releases/tag/v0.29.2",
     "release_zip": {
-      "name": "ViceHook-0.14.2-windows-x64.zip",
-      "size": 8628036,
-      "sha256": "4f49292fbbd9d245a2abe21ee5958385a3c66d6228f0fe56c822621a4e96fc9e",
-      "url": "https://github.com/0x000NULL/vicehook/releases/download/v0.14.2/ViceHook-0.14.2-windows-x64.zip"
-    },
-    "official_bundle": {
-      "path": "third_party/vicehook/vicehook-bundle.json",
-      "sha256": "28de9a0b894a926601aa3487bbdfd62cad2989f77dec132163719f5c83a81c0e"
+      "name": "ViceHook-0.29.2-windows-x64.zip",
+      "size": 15512257,
+      "sha256": "b259d1b9e0b840665075d0ab5bfd0a53a9cb8e09b28ffa24d266009676b8dd56",
+      "url": "https://github.com/0x000NULL/vicehook/releases/download/v0.29.2/ViceHook-0.29.2-windows-x64.zip"
     },
     "binary": {
       "path": "third_party/vicehook/ViceHook.dll",
       "target_name": "ViceHook.dll",
-      "sha256": "48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b",
-      "size": 1557504
+      "sha256": "46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0",
+      "size": 2813704
     },
     "licenses": [
       {
@@ -34,7 +30,7 @@
       },
       {
         "path": "third_party/vicehook/NOTICE.md",
-        "sha256": "af91610c3afc1a297a9cb97241a55d8632acee5abcfc91608c7d6b853b185362"
+        "sha256": "9abe4bd8b4924e838dd43582a05581760c42d617ac3e5cdd3250afa29f646f8c"
       }
     ],
     "observed_native_bindings": [
@@ -58,12 +54,16 @@
     ],
     "vice_menu": {
       "bundled": false,
-      "reference_sha256": "6117da2c748f8b54a7ff1621b74d3d54a522243587fd71f9d61e1e58fc31ffba",
-      "reference_version": "0.14.2"
+      "reference_sha256": "9c2341c313ea049d875b67561889d152b2dec3a143d783273701208ea7eda835",
+      "reference_version": "0.29.2"
     },
     "known_releases": {
       "path": "installer/vicehook-known-releases.json",
-      "sha256": "7e36f737e3653c91c124b423a839ad151006841a70fd85efc92421a7731beb97"
+      "sha256": "702332b7879f142b956ec9825c5b9288f335256779a0216f6e52328aa2f7c3de"
+    },
+    "bundle_evidence": {
+      "path": "third_party/vicehook/vicehook-bundle.json",
+      "sha256": "72b9356a3600ff18dbf337bcb0f2287bb07acc06bc5eeec1a304429afe649284"
     }
   },
   "scope": {

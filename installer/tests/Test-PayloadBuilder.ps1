@@ -33,7 +33,7 @@ try {
     Put $xml $good
     # Genuine bundled ViceHook is used solely as a PE parser example, NOT as a Native ASI payload.
     $pe=Get-LeonidaAsiEvidence (Join-Path $root 'third_party/vicehook/ViceHook.dll')
-    if($pe.Sha256 -cne '48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b'){throw 'PE parser reference hash mismatch'}
+    if($pe.Sha256 -cne '46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0'){throw 'PE parser reference hash mismatch'}
     Pass 'verified genuine x64 DLL format parser'
     $asi=Join-Path $tmp 'LeonidaNativeMap.asi'
     $bytes=[IO.File]::ReadAllBytes((Join-Path $root 'third_party/vicehook/ViceHook.dll'));$o=[BitConverter]::ToInt32($bytes,60);$bytes[$o+4]=0x4c;$bytes[$o+5]=0x01

@@ -1,10 +1,10 @@
-# Module 9.5 – transaction engine. Never loads or executes a DLL/ASI.
+# Module 9.8 – transaction engine. Never loads or executes a DLL/ASI.
 Set-StrictMode -Version Latest
 $script:PackageRoot=Split-Path -Parent $PSScriptRoot
 $script:Planner=Import-Module (Join-Path $PSScriptRoot 'InstallerPlanner.psm1') -PassThru
 Import-Module (Join-Path $PSScriptRoot 'PayloadBuilder.psm1')
 $script:InventoryPath=Join-Path $PSScriptRoot 'install-plan-manifest.json'
-$script:InventoryHash='237ffbe5e4b520380dfc0e4cd3d120d61cfadee8a1f214f7643de93147f28a5e'
+$script:InventoryHash='c3dc6a4a9f2babdab6ac07ea58d4c802af1e1abea758e42c897eb8df0eb9ad1a'
 
 function Safe([string]$p){& $script:Planner {param($v) Get-SafePathFact $v} $p}
 function Hash([string]$p){
@@ -18,9 +18,11 @@ function Guard-Game {
     $running=@(& $script:Planner {Get-RunningGameNames})
     if($running.Count){throw ('Game or launcher running: '+($running -join ', '))}
 }
-function Get-Inventory {
-    if((Hash $script:InventoryPath) -cne $script:InventoryHash){throw 'Inventory checksum mismatch'}
-    $m=[IO.File]::ReadAllText($script:InventoryPath)|ConvertFrom-Json
+function Get-Inventory([switch]$Legacy) {
+    $path=$script:InventoryPath;$pin=$script:InventoryHash
+    if($Legacy){$path=Join-Path $PSScriptRoot 'install-plan-manifest-v0142-legacy.json';$pin='237ffbe5e4b520380dfc0e4cd3d120d61cfadee8a1f214f7643de93147f28a5e'}
+    if((Hash $path) -cne $pin){throw 'Inventory checksum mismatch'}
+    $m=[IO.File]::ReadAllText($path)|ConvertFrom-Json
     $map=@{}
     foreach($e in $m.files){$map[$e.target]=$e}
     $map
@@ -28,7 +30,7 @@ function Get-Inventory {
 function Get-Payload([string]$Folder){Get-LeonidaVerifiedPayload $Folder}
 function Get-PreviewKey($Base,$Entries){
     # No source path supplied by the caller is trusted during apply.
-    $key=[ordered]@{launcher=$Base.Launcher.Executable;mods=$Base.SelectedMods.Path;dependency=$Base.Dependency.Decision;hook=$(if($Base.Dependency.Existing){$Base.Dependency.Existing.Sha256}else{$null});candidates=@($Base.ModsCandidates|ForEach-Object {$_.Path}|Sort-Object);entries=@($Entries|ForEach-Object {[ordered]@{target=$_.Target;action=$_.Action;old=$_.OldHash;new=$_.NewHash}})}
+    $key=[ordered]@{launcher=$Base.Launcher.Executable;mods=$Base.SelectedMods.Path;dependency=$Base.Dependency.Decision;hook=$(if($Base.Dependency.Existing){$Base.Dependency.Existing.Sha256}else{$null});candidates=@($Base.ModsCandidates|ForEach-Object {$_.Path}|Sort-Object);plugins=@($Base.Dependency.ExistingPlugins|ForEach-Object {[ordered]@{path=$_.Path;hash=$_.Sha256}});entries=@($Entries|ForEach-Object {[ordered]@{target=$_.Target;action=$_.Action;old=$_.OldHash;new=$_.NewHash}})}
     $sha=[Security.Cryptography.SHA256]::Create()
     try{[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($key|ConvertTo-Json -Depth 7 -Compress)))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
 }
@@ -37,7 +39,7 @@ function Get-LeonidaTransactionPreview {
     param([string]$LauncherPath,[string[]]$SearchRoot=@(),[string]$ModsFolder,[string]$PayloadFolder,[switch]$OnlineLookup,[string]$OnlineVersionHint)
     $ErrorActionPreference='Stop'
     $base=Get-LeonidaInstallerPlan -LauncherPath $LauncherPath -SearchRoot $SearchRoot -ModsFolder $ModsFolder -OnlineLookup:$OnlineLookup -OnlineVersionHint $OnlineVersionHint
-    $r=[pscustomobject]@{Stage='9.5';Status=$base.Status;Reason=$base.Reason;Base=$base;Entries=@();PayloadReady=$false;CanApply=$false;RequiresAssetApproval=$false;PlanKey=$null;RuntimeCompatibility='NotVerified'}
+    $r=[pscustomobject]@{Stage='9.8A';Status=$base.Status;Reason=$base.Reason;Base=$base;Entries=@();PayloadReady=$false;CanApply=$false;RequiresAssetApproval=$false;RequiresCompatibilityApproval=$false;PlanKey=$null;RuntimeCompatibility='NotVerified'}
     if($base.Status -ne 'PreviewReady'){return $r}
     try {
         $inv=Get-Inventory
@@ -48,6 +50,8 @@ function Get-LeonidaTransactionPreview {
             $src=$null;$new=$a.SourceHash;$action=$a.Action
             if($a.Target -ceq 'LeonidaNativeMap.asi'){
                 if($payload){$src=$payload.Path;$new=$payload.Sha256;$action=if(!$a.ExistingHash){'Create'}elseif($a.ExistingHash -ceq $new){'KeepSame'}else{'BackupThenReplace'}}
+            }elseif($action -eq 'DisableMenu'){
+                $src=$null
             }else{
                 if(!$inv.ContainsKey($a.Target)){throw 'Unexpected target in planner'}
                 $src=Join-Path $script:PackageRoot $inv[$a.Target].source
@@ -55,10 +59,11 @@ function Get-LeonidaTransactionPreview {
             $entries+=[pscustomobject]@{Target=$a.Target;Action=$action;OldHash=$a.ExistingHash;NewHash=$new;Source=$src}
         }
         $r.Entries=$entries
-        $r.RequiresAssetApproval=(@($entries|Where-Object {$_.Action -eq 'BackupThenReplace' -and $_.Target -ne 'LeonidaNativeMap.asi'}).Count -gt 0)
+        $r.RequiresAssetApproval=(@($entries|Where-Object {$_.Action -eq 'BackupThenReplace' -and $_.Target -notin @('LeonidaNativeMap.asi','ViceHook.dll')}).Count -gt 0)
+        $r.RequiresCompatibilityApproval=(@($entries|Where-Object {$_.Action -eq 'DisableMenu' -or ($_.Action -eq 'BackupThenReplace' -and $_.Target -eq 'ViceHook.dll')}).Count -gt 0) -or ($base.Dependency.ProposeBundledInstall -and $base.Dependency.ExistingPlugins.Count -gt 0)
         if(!$payload){$r.Status='AwaitWindowsBuild';$r.Reason='Build and CTest receipt required; preview only';return $r}
         $r.PayloadReady=$true;$r.CanApply=$true;$r.Status='ReadyForConfirmation';$r.Reason='No files written; user confirmation required';$r.PlanKey=Get-PreviewKey $base $entries
-    }catch{$r.Status='BlockInvalidPayload';$r.Reason=$_.Exception.Message}
+    }catch{$r.Status='BlockInvalidPayload';$r.Reason=$_.Exception.Message;$r.CanApply=$false;$r.PlanKey=$null}
     $r
 }
 function IsWithin([string]$Path,[string]$Parent){
@@ -136,13 +141,37 @@ function Get-MissingDirs([string]$Mods,$Entries){
 function Check-Space([string]$Root,[string]$Mods,$Entries){
     $backupBytes=[long]0;$stageBytes=[long]0
     foreach($e in $Entries){
-        $stageBytes+=[long](Get-Item -LiteralPath $e.Source).Length
+        if($e.Action -ne 'DisableMenu'){$stageBytes+=[long](Get-Item -LiteralPath $e.Source).Length}
         if($e.OldHash){$backupBytes+=[long](Get-Item -LiteralPath (Dest $Mods $e.Target)).Length}
     }
     $txDrive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($Root))
     $gameDrive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($Mods))
     if($txDrive.Name -eq $gameDrive.Name){if($txDrive.AvailableFreeSpace -lt ($backupBytes+2*$stageBytes+4MB)){throw 'Insufficient space on transaction/game volume'}}
     else{if($txDrive.AvailableFreeSpace -lt ($backupBytes+$stageBytes+2MB) -or $gameDrive.AvailableFreeSpace -lt ($stageBytes+2MB)){throw 'Insufficient backup or game volume space'}}
+}
+function IsMenuTarget([string]$Name){
+    $Name -match '^[A-Za-z0-9][A-Za-z0-9 _.-]{0,115}\.(asi|dll)$' -and
+    $Name -match '(menu|trainer)' -and
+    $Name -notmatch '(viethoa|locali[sz]|translation|language|^Leonida|^ViceHook)'
+}
+function IsDisableEntry($Entry){
+    $null -ne $Entry.PSObject.Properties['action'] -and $Entry.action -ceq 'DisableMenu'
+}
+function Get-MenuState([string]$Mods,$Entry){
+    $active=Dest $Mods $Entry.target;$disabled=Dest $Mods ($Entry.target+'.disabled')
+    $a=Hash $active;$b=Hash $disabled
+    if($a -ceq $Entry.oldHash -and $null -eq $b){return 'Active'}
+    if($null -eq $a -and $b -ceq $Entry.oldHash){return 'Disabled'}
+    throw "Menu file or disabled destination changed: $active"
+}
+function Move-Menu([string]$Mods,$Entry,[switch]$Restore){
+    Guard-Game
+    $state=Get-MenuState $Mods $Entry
+    $active=Dest $Mods $Entry.target;$disabled=Dest $Mods ($Entry.target+'.disabled')
+    if($Restore){if($state -eq 'Disabled'){[IO.File]::Move($disabled,$active)}}
+    else{if($state -ne 'Active'){throw 'Menu is no longer active'};[IO.File]::Move($active,$disabled)}
+    $expected=if($Restore){'Active'}else{'Disabled'}
+    if((Get-MenuState $Mods $Entry) -ne $expected){throw 'Menu rename verification failed'}
 }
 function Read-Journal([string]$Dir){
     $df=Safe $Dir;$id=[IO.Path]::GetFileName($df.Path)
@@ -152,19 +181,39 @@ function Read-Journal([string]$Dir){
     $seal=[IO.File]::ReadAllText($hf.Path)
     if(!(IsHash $seal) -or (Hash $pf.Path) -cne $seal){throw 'Journal checksum mismatch'}
     $j=[IO.File]::ReadAllText($pf.Path)|ConvertFrom-Json
-    if($j.schema -ne 1 -or $j.stage -ne '9.5' -or $j.id -cne $id -or $j.sequence -lt 1 -or ![IO.Path]::IsPathRooted($j.mods) -or ![IO.Path]::IsPathRooted($j.launcher)){throw 'Journal header invalid'}
-    $inv=Get-Inventory;$seen=@{};$parents=@()
+    if($j.schema -ne 1 -or $j.stage -notin @('9.5','9.8','9.8A') -or $j.id -cne $id -or $j.sequence -lt 1 -or ![IO.Path]::IsPathRooted($j.mods) -or ![IO.Path]::IsPathRooted($j.launcher)){throw 'Journal header invalid'}
+    $inv=Get-Inventory -Legacy:($j.stage -ne '9.8A');$seen=@{};$parents=@()
     $entries=@($j.entries)
-    if($entries.Count -lt 1 -or $entries.Count -gt 10){throw 'Journal entry count invalid'}
+    $maxEntries=if($j.stage -in @('9.8','9.8A')){128}else{10}
+    if($entries.Count -lt 1 -or $entries.Count -gt $maxEntries){throw 'Journal entry count invalid'}
     for($i=0;$i -lt $entries.Count;$i++){
         $e=$entries[$i]
-        if($e.index -ne $i -or $e.target -isnot [string] -or $seen.ContainsKey($e.target) -or !(IsHash $e.newHash) -or ($null -ne $e.oldHash -and !(IsHash $e.oldHash)) -or $e.newHash -ceq $e.oldHash){throw 'Invalid journal entry'}
-        if($e.target -cne 'LeonidaNativeMap.asi'){
-            if(!$inv.ContainsKey($e.target) -or $inv[$e.target].target -cne $e.target -or $inv[$e.target].sha256 -cne $e.newHash){throw 'Journal target/hash not in inventory'}
-            if($inv[$e.target].policy -in @('PreserveExisting','CreateOnlyIfBundledHook') -and $null -ne $e.oldHash){throw 'Journal attempts to replace protected dependency/configuration'}
+        if($e.index -ne $i -or $e.target -isnot [string] -or $seen.ContainsKey($e.target) -or ($null -ne $e.oldHash -and !(IsHash $e.oldHash))){throw 'Invalid journal entry'}
+        if(IsDisableEntry $e){
+            if($j.stage -notin @('9.8','9.8A') -or !(IsMenuTarget $e.target) -or !(IsHash $e.oldHash) -or $null -ne $e.newHash){throw 'Invalid menu disable entry'}
+            if((Hash (Blob $Dir $i 'old')) -cne $e.oldHash){throw 'Menu backup checksum mismatch'}
+        }else{
+            if($j.stage -in @('9.8','9.8A') -and ($null -eq $e.PSObject.Properties['action'] -or $e.action -notin @('Create','BackupThenReplace') -or ($e.action -eq 'Create' -and $null -ne $e.oldHash) -or ($e.action -eq 'BackupThenReplace' -and $null -eq $e.oldHash))){throw 'Invalid action'}
+            if(!(IsHash $e.newHash) -or $e.newHash -ceq $e.oldHash){throw 'Invalid journal hash'}
+            if($e.target -cne 'LeonidaNativeMap.asi'){
+                if(!$inv.ContainsKey($e.target) -or $inv[$e.target].target -cne $e.target -or $inv[$e.target].sha256 -cne $e.newHash){throw 'Journal target/hash not in inventory'}
+                if($inv[$e.target].policy -in @('PreserveExisting','CreateOnlyIfBundledHook') -and $null -ne $e.oldHash -and !($j.stage -in @('9.8','9.8A') -and $e.target -ceq 'ViceHook.dll' -and $j.dependency -eq 'PlanReplaceBundled')){throw 'Journal attempts to replace protected dependency/configuration'}
+            }
+            if((Hash (Blob $Dir $i 'new')) -cne $e.newHash -or ($e.oldHash -and (Hash (Blob $Dir $i 'old')) -cne $e.oldHash)){throw 'Journal payload/backup checksum mismatch'}
         }
         $seen[$e.target]=$true;$parents+=@(Get-TargetParents $e.target)
-        if((Hash (Blob $Dir $i 'new')) -cne $e.newHash -or ($e.oldHash -and (Hash (Blob $Dir $i 'old')) -cne $e.oldHash)){throw 'Journal payload/backup checksum mismatch'}
+    }
+    if($j.stage -in @('9.8','9.8A')){
+        if(!$j.PSObject.Properties['plugins']){throw 'Missing original plugin inventory'}
+        $pluginSeen=@{}
+        foreach($plugin in @($j.plugins)){
+            if($null -eq $plugin -or $plugin.path -isnot [string] -or ![IO.Path]::IsPathRooted($plugin.path) -or !(IsHash $plugin.sha256) -or $pluginSeen.ContainsKey($plugin.path)){throw 'Invalid original plugin inventory'}
+            $pluginSeen[$plugin.path]=$plugin.sha256
+        }
+        foreach($e in $entries){if(IsDisableEntry $e){
+            $original=Dest $j.mods $e.target
+            if(!$pluginSeen.ContainsKey($original) -or $pluginSeen[$original] -cne $e.oldHash){throw 'Menu not in original plugin inventory'}
+        }}
     }
     $dirs=@($j.dirs)
     if($dirs.Count -gt 20){throw 'Invalid directory list'}
@@ -200,15 +249,22 @@ function Assert-RecoveryContext($Journal,[string]$Root,[string]$LauncherPath,[st
     $match=@($set.Candidates|Where-Object {$_.Path -ieq $target.Path})
     if($match.Count -ne 1 -or ($match[0].Sources.Count -eq 1 -and $match[0].Sources[0] -eq 'ExplicitModsFolder')){throw 'Recorded mods location no longer recognised; review manually'}
     Assert-ExternalRoot $Root $loader $set.Candidates
-    # If the transaction added the hook, don't remove it under newly installed plugins.
-    if(@($Journal.entries|Where-Object {$_.target -ceq 'ViceHook.dll' -and !$_.oldHash}).Count){
-        foreach($c in @($set.Candidates|Where-Object {$_.Exists})){
-            $others=@(Get-ChildItem -LiteralPath $c.Path -File -Force|Where-Object {$_.Name -match '\.(dll|asi)$' -and $_.Name -notin @('ViceHook.dll','LeonidaNativeMap.asi')})
-            if($others.Count){throw 'New/unrelated plugins present; cannot safely remove the hook automatically'}
-        }
+    # Do not restore menus or remove/replace a hook under new or changed plugins. For v1.0.2
+    # pre-existing unchanged plugins are allowed; old journals retain strict behavior.
+    if(@($Journal.entries|Where-Object {$_.target -ceq 'ViceHook.dll' -or (IsDisableEntry $_)}).Count){
+        $baseline=@{}
+        if($Journal.stage -in @('9.8','9.8A')){foreach($plugin in @($Journal.plugins)){$baseline[$plugin.path]=$plugin.sha256}}
+        $locations=@($set.Candidates|Where-Object {$_.Exists}|ForEach-Object {[pscustomobject]@{Path=$_.Path;Probe=$false}})
         $probe=@($loader.Directory)
         if([IO.Path]::GetFileName($loader.Directory) -ieq 'bin'){$probe+=Split-Path -Parent $loader.Directory}
-        foreach($d in $probe){if(@(Get-ChildItem -LiteralPath $d -File -Force|Where-Object {$_.Name -match '\.asi$'}).Count){throw 'ASI found beside launcher; cannot safely remove the hook automatically'}}
+        $locations+=@($probe|ForEach-Object {[pscustomobject]@{Path=$_;Probe=$true}})
+        foreach($loc in $locations){
+            foreach($f in @(Get-ChildItem -LiteralPath $loc.Path -File -Force)){
+                if($f.Name -notmatch '\.(dll|asi)$' -or ($loc.Probe -and $f.Name -notmatch '\.asi$')){continue}
+                if($loc.Path -ieq $Journal.mods -and $f.Name -in @('ViceHook.dll','LeonidaNativeMap.asi')){continue}
+                if(!$baseline.ContainsKey($f.FullName) -or (Hash $f.FullName) -cne $baseline[$f.FullName]){throw 'New or changed plugin present; cannot safely restore menus or restore/remove the hook automatically'}
+            }
+        }
     }
 }
 function TempFile([string]$Target,[string]$Id,[int]$Index,[string]$Kind){Join-Path (Split-Path -Parent $Target) ('.leonida-'+$Id+'-'+$Index+'-'+$Kind+'.tmp')}
@@ -236,6 +292,7 @@ function Undo-Journal([string]$Dir,$j,[string]$Root,[string]$LauncherPath,[strin
     # Before any rollback mutation, check every intended file/backup; never overwrite later edits.
     foreach($e in $entries){
         if(!(HasMarker $Dir ("file-"+$e.index+'.intent') $id)){continue}
+        if(IsDisableEntry $e){$null=Get-MenuState $j.mods $e;continue}
         $dest=Dest $j.mods $e.target
         $actual=Hash $dest
         if($actual -cne $e.oldHash -and $actual -cne $e.newHash){throw "Rollback conflict (file changed): $dest"}
@@ -246,6 +303,7 @@ function Undo-Journal([string]$Dir,$j,[string]$Root,[string]$LauncherPath,[strin
         $e=$entries[$i]
         if(!(HasMarker $Dir ("file-"+$i+'.intent') $id)){continue}
         Guard-Game
+        if(IsDisableEntry $e){Move-Menu $j.mods $e -Restore;Checkpoint 'AfterUndoFile' $i;continue}
         $dest=Dest $j.mods $e.target;$actual=Hash $dest
         if($actual -cne $e.oldHash -and $actual -cne $e.newHash){throw "Rollback conflict: $dest"}
         $applyTemp=TempFile $dest $id $i 'apply';$undoTemp=TempFile $dest $id $i 'undo'
@@ -270,13 +328,14 @@ function Undo-Journal([string]$Dir,$j,[string]$Root,[string]$LauncherPath,[strin
 }
 function Invoke-LeonidaInstallTransaction {
     [CmdletBinding()]
-    param([Parameter(Mandatory=$true)][string]$LauncherPath,[Parameter(Mandatory=$true)][string]$ModsFolder,[Parameter(Mandatory=$true)][string]$PayloadFolder,[Parameter(Mandatory=$true)][string]$PlanKey,[switch]$Confirmed,[switch]$ApproveAssetUpdates,[switch]$OnlineLookup,[string]$OnlineVersionHint)
+    param([Parameter(Mandatory=$true)][string]$LauncherPath,[Parameter(Mandatory=$true)][string]$ModsFolder,[Parameter(Mandatory=$true)][string]$PayloadFolder,[Parameter(Mandatory=$true)][string]$PlanKey,[switch]$Confirmed,[switch]$ApproveAssetUpdates,[switch]$ApproveCompatibility,[switch]$OnlineLookup,[string]$OnlineVersionHint)
     $ErrorActionPreference='Stop';$lock=$null;$dir=$null;$j=$null;$id=$null;$prepared=$false
     try{
         if(!$Confirmed){throw 'Explicit user confirmation required'}
         $p=Get-LeonidaTransactionPreview -LauncherPath $LauncherPath -ModsFolder $ModsFolder -PayloadFolder $PayloadFolder -OnlineLookup:$OnlineLookup -OnlineVersionHint $OnlineVersionHint
         if(!$p.CanApply -or $p.PlanKey -cne $PlanKey){throw ('Plan changed or not ready: '+$p.Reason)}
         if($p.RequiresAssetApproval -and !$ApproveAssetUpdates){throw 'Modified map assets require separate approval'}
+        if($p.RequiresCompatibilityApproval -and !$ApproveCompatibility){throw 'Existing plugins, hook replacement or menu disable require separate compatibility approval'}
         $root=Get-TxRoot
         Assert-ExternalRoot $root $p.Base.Launcher $p.Base.ModsCandidates
         $lock=Open-TxLock $root
@@ -286,8 +345,9 @@ function Invoke-LeonidaInstallTransaction {
         $p=Get-LeonidaTransactionPreview -LauncherPath $LauncherPath -ModsFolder $ModsFolder -PayloadFolder $PayloadFolder -OnlineLookup:$OnlineLookup -OnlineVersionHint $OnlineVersionHint
         if(!$p.CanApply -or $p.PlanKey -cne $PlanKey){throw 'Plan changed while acquiring installer lock'}
         $mods=$p.Base.SelectedMods.Path
-        $mut=@($p.Entries|Where-Object {$_.Action -in @('Create','BackupThenReplace')}|Sort-Object @{Expression={if($_.Target -ceq 'LeonidaNativeMap.asi'){3}elseif($_.Target -ceq 'ViceHook.dll'){2}else{1}}},Target)
+        $mut=@($p.Entries|Where-Object {$_.Action -in @('Create','BackupThenReplace','DisableMenu')}|Sort-Object @{Expression={if($_.Action -eq 'DisableMenu'){0}elseif($_.Target -ceq 'LeonidaNativeMap.asi'){3}elseif($_.Target -ceq 'ViceHook.dll'){2}else{1}}},Target)
         if(!$mut.Count){return [pscustomobject]@{Status='AlreadyCurrent';TransactionId=$null;Reason='No target writes necessary';Storage=$root;RuntimeCompatibility='NotVerified'}}
+        if($mut.Count -gt 128){throw 'Too many mutations for one transaction'}
         Check-Space $root $mods $mut
         $dirs=@(Get-MissingDirs $mods $mut)
         $id=[guid]::NewGuid().ToString('N');$dir=Join-Path $root $id
@@ -298,10 +358,10 @@ function Invoke-LeonidaInstallTransaction {
             $e=$mut[$i];$dest=Dest $mods $e.Target
             if((Hash $dest) -cne $e.OldHash){throw 'Destination changed during backup'}
             if($e.OldHash){Copy-Durable $dest (Blob $dir $i 'old') $e.OldHash}
-            Copy-Durable $e.Source (Blob $dir $i 'new') $e.NewHash
-            $entries+=[ordered]@{index=$i;target=$e.Target;oldHash=$e.OldHash;newHash=$e.NewHash}
+            if($e.Action -ne 'DisableMenu'){Copy-Durable $e.Source (Blob $dir $i 'new') $e.NewHash}
+            $entries+=[ordered]@{index=$i;target=$e.Target;action=$e.Action;oldHash=$e.OldHash;newHash=$e.NewHash}
         }
-        $plan=[ordered]@{schema=1;stage='9.5';id=$id;sequence=$seq;createdUtc=[DateTime]::UtcNow.ToString('o');launcher=$p.Base.Launcher.Executable;mods=$mods;entries=$entries;dirs=$dirs;dependency=$p.Base.Dependency.Decision}
+        $plan=[ordered]@{schema=1;stage='9.8A';id=$id;sequence=$seq;createdUtc=[DateTime]::UtcNow.ToString('o');launcher=$p.Base.Launcher.Executable;mods=$mods;entries=$entries;dirs=$dirs;dependency=$p.Base.Dependency.Decision;plugins=@($p.Base.Dependency.ExistingPlugins|ForEach-Object {[ordered]@{path=$_.Path;sha256=$_.Sha256}})}
         Write-Record (Join-Path $dir 'plan.json') ($plan|ConvertTo-Json -Depth 8)
         Write-Record (Join-Path $dir 'plan.sha256') (Hash (Join-Path $dir 'plan.json'))
         # Only after all backups and staged payloads have been durably verified.
@@ -319,16 +379,21 @@ function Invoke-LeonidaInstallTransaction {
         for($i=0;$i -lt $entries.Count;$i++){
             Guard-Game;$e=$j.entries[$i];$dest=Dest $mods $e.target;$tmp=TempFile $dest $id $i 'apply'
             if((Hash $dest) -cne $e.oldHash -or (Safe $tmp).Exists){throw 'Destination or reserved temporary path changed'}
+            if((IsDisableEntry $e) -and (Get-MenuState $mods $e) -ne 'Active'){throw 'Menu changed before disable'}
             Marker $dir ("file-"+$i+'.intent') $id
             Checkpoint 'AfterIntent' $i
-            Publish-File (Blob $dir $i 'new') $dest $e.oldHash $e.newHash $tmp
+            if(IsDisableEntry $e){Move-Menu $mods $e}else{Publish-File (Blob $dir $i 'new') $dest $e.oldHash $e.newHash $tmp}
             Checkpoint 'AfterFile' $i
         }
-        foreach($e in $j.entries){if((Hash (Dest $mods $e.target)) -cne $e.newHash){throw 'Final verification failed'}}
+        foreach($e in $j.entries){if(IsDisableEntry $e){if((Get-MenuState $mods $e) -ne 'Disabled'){throw 'Final menu verification failed'}}elseif((Hash (Dest $mods $e.target)) -cne $e.newHash){throw 'Final verification failed'}}
+        foreach($plugin in $p.Base.Dependency.ExistingPlugins){
+            if($plugin.Path -in @($p.Base.Dependency.MenuDisable|ForEach-Object {$_.Path})){continue}
+            if((Hash $plugin.Path) -cne $plugin.Sha256){throw 'Preserved plugin changed during install'}
+        }
         foreach($e in @($p.Entries|Where-Object {$_.Action -in @('KeepSame','PreserveExisting')})){
             if((Hash (Dest $mods $e.Target)) -cne $e.OldHash){throw 'Preserved/unchanged file was changed externally during install'}
         }
-        if($null -ne $p.Base.Dependency.Existing){
+        if($null -ne $p.Base.Dependency.Existing -and $p.Base.Dependency.Decision -ne 'PlanReplaceBundled'){
             if((Hash (Dest $mods 'ViceHook.dll')) -cne $p.Base.Dependency.Existing.Sha256){throw 'Preserved ViceHook changed during install'}
         }
         Guard-Game

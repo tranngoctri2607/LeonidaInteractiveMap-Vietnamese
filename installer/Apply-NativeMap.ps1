@@ -7,6 +7,7 @@ param(
     [Parameter(ParameterSetName='Install')][string]$PayloadFolder,
     [Parameter(ParameterSetName='Install')][switch]$Apply,
     [Parameter(ParameterSetName='Install')][switch]$ApproveAssetUpdates,
+    [Parameter(ParameterSetName='Install')][switch]$ApproveCompatibility,
     [Parameter(ParameterSetName='Install')][switch]$OnlineLookup,
     [Parameter(ParameterSetName='Install')][string]$OnlineVersionHint,
     [Parameter(Mandatory=$true,ParameterSetName='Recover')][ValidatePattern('^[0-9a-f]{32}$')][string]$Recover,
@@ -41,15 +42,20 @@ if($PSCmdlet.ParameterSetName -in @('Recover','Rollback')){
     if($p.Base.SelectedMods){Write-Host ('Thư mục mods: '+$p.Base.SelectedMods.Path)}
     if($p.Base.Dependency){Write-Host ('ViceHook: '+$p.Base.Dependency.Decision)}
     Write-Host ('Kết quả: '+$p.Status+' | '+$p.Reason)
-    $vi=@{AwaitWindowsBuild='Chờ build ASI';Create='Thêm mới';KeepSame='Giữ nguyên (trùng hash)';PreserveExisting='Bảo toàn';BackupThenReplace='Sao lưu rồi thay thế';ReviewConflict='Xung đột'}
+    $vi=@{AwaitWindowsBuild='Chờ build ASI';Create='Thêm mới';KeepSame='Giữ nguyên (trùng hash)';PreserveExisting='Bảo toàn';BackupThenReplace='Sao lưu rồi thay thế';ReviewConflict='Xung đột';DisableMenu='Sao lưu và tắt menu (.disabled)'}
     foreach($e in $p.Entries){Write-Host ('  '+$vi[$e.Action]+' | '+$e.Target)}
+    if($p.Base.Dependency){foreach($plugin in $p.Base.Dependency.ExistingPlugins){if($plugin.Path -notin @($p.Base.Dependency.MenuDisable|ForEach-Object {$_.Path})){Write-Host ('  Giữ nguyên plugin | '+$plugin.Path)}}}
     if(!$Apply){Write-Host 'CHỈ XEM TRƯỚC. Không ghi file game hoặc tạo giao dịch.';if($p.Status -in @('ReadyForConfirmation','AwaitWindowsBuild')){exit 0}else{exit 2}}
     if(!$p.CanApply){Write-Host 'Không đủ điều kiện cài đặt. Không ghi file.' -ForegroundColor Yellow;exit 2}
     if($p.RequiresAssetApproval -and !$ApproveAssetUpdates){Write-Host 'Có dữ liệu/icon khác hash. Chỉ thêm -ApproveAssetUpdates nếu bạn đồng ý cập nhật sau backup.' -ForegroundColor Yellow;exit 2}
+    if($p.RequiresCompatibilityApproval){
+        if(!$ApproveCompatibility){Write-Host 'Cần -ApproveCompatibility để chấp nhận đúng danh sách hook/menu và các plugin đã có.' -ForegroundColor Yellow;exit 2}
+        if((Read-Host 'Chưa kiểm thử runtime với các mod này. Gõ DONG Y TUONG THICH để xác nhận') -cne 'DONG Y TUONG THICH'){Write-Host 'Đã hủy. Không ghi file.';exit 2}
+    }
     Write-Host 'Backup: %LOCALAPPDATA%\LeonidaNativeMap\Installer\Transactions\'
     Write-Host 'Đảm bảo đã đóng game, launcher, và không mở chúng trong lúc cài.' -ForegroundColor Yellow
     if((Read-Host 'Gõ CAI DAT để xác nhận đúng thư mục và danh sách ở trên') -cne 'CAI DAT'){Write-Host 'Đã hủy. Không ghi file.';exit 2}
-    $r=Invoke-LeonidaInstallTransaction -LauncherPath $p.Base.Launcher.Executable -ModsFolder $p.Base.SelectedMods.Path -PayloadFolder $PayloadFolder -PlanKey $p.PlanKey -Confirmed -ApproveAssetUpdates:$ApproveAssetUpdates -OnlineLookup:$OnlineLookup -OnlineVersionHint $OnlineVersionHint
+    $r=Invoke-LeonidaInstallTransaction -LauncherPath $p.Base.Launcher.Executable -ModsFolder $p.Base.SelectedMods.Path -PayloadFolder $PayloadFolder -PlanKey $p.PlanKey -Confirmed -ApproveAssetUpdates:$ApproveAssetUpdates -ApproveCompatibility:$ApproveCompatibility -OnlineLookup:$OnlineLookup -OnlineVersionHint $OnlineVersionHint
 }
 Write-Host ('Kết quả: '+$r.Status)
 Write-Host ('Chi tiết: '+$r.Reason)

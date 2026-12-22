@@ -368,6 +368,20 @@
       "sha256": "16a8d026483c51e9a2d2f133d8690190ce1d77a815e4bbb84b9c38a7abb8529c",
       "name": "ViceMenu.asi",
       "version": "0.28.1"
+    },
+    {
+      "sha256": "46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0",
+      "name": "ViceHook.dll",
+      "version": "0.29.2"
+    },
+    {
+      "sha256": "9c2341c313ea049d875b67561889d152b2dec3a143d783273701208ea7eda835",
+      "name": "ViceMenu.asi",
+      "version": "0.29.2"
     }
-  ]
+  ],
+  "supplement": {
+    "release": "https://github.com/0x000NULL/vicehook/releases/tag/v0.29.2",
+    "note": "DLL and menu SHA256 published on release page and matched supplied ZIP."
+  }
 }

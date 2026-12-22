@@ -1,30 +1,30 @@
 {
   "schema": 1,
   "name": "ViceHook",
-  "version": "0.14.2",
+  "version": "0.29.2",
   "game_builds": [
     "1.0.2.1"
   ],
   "zip": {
-    "name": "ViceHook-0.14.2-windows-x64.zip",
-    "size": 8628036,
-    "sha256": "4f49292fbbd9d245a2abe21ee5958385a3c66d6228f0fe56c822621a4e96fc9e",
-    "url": "https://github.com/0x000NULL/vicehook/releases/download/v0.14.2/ViceHook-0.14.2-windows-x64.zip"
+    "name": "ViceHook-0.29.2-windows-x64.zip",
+    "size": 15512257,
+    "sha256": "b259d1b9e0b840665075d0ab5bfd0a53a9cb8e09b28ffa24d266009676b8dd56",
+    "url": "https://github.com/0x000NULL/vicehook/releases/download/v0.29.2/ViceHook-0.29.2-windows-x64.zip"
   },
   "files": [
     {
       "path": "bin/ViceHook.dll",
       "to": "mods/ViceHook.dll",
-      "sha256": "48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b",
-      "size": 1557504
+      "sha256": "46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0",
+      "size": 2813704
     },
     {
       "path": "bin/ViceMenu.asi",
       "to": "mods/ViceMenu.asi",
-      "sha256": "6117da2c748f8b54a7ff1621b74d3d54a522243587fd71f9d61e1e58fc31ffba",
-      "size": 4950528
+      "sha256": "9c2341c313ea049d875b67561889d152b2dec3a143d783273701208ea7eda835",
+      "size": 6355208
     }
   ],
-  "verify": "gh attestation verify <file> --repo 0x000NULL/vicehook",
-  "docs": "https://github.com/0x000NULL/vicehook/blob/v0.14.2/docs/LAUNCHERS.md"
+  "docs": "https://github.com/0x000NULL/vicehook/blob/v0.29.2/docs/LAUNCHERS.md",
+  "evidence_origin": "Locally derived from supplied ZIP; DLL and menu SHA256 matched official release page https://github.com/0x000NULL/vicehook/releases/tag/v0.29.2; ZIP hash measured locally; no upstream bundle manifest or attestation verified."
 }

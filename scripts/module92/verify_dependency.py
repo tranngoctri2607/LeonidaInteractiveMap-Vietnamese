@@ -8,11 +8,11 @@ import re
 import struct
 import sys
 
-PINNED_BUNDLE_SHA256 = '28de9a0b894a926601aa3487bbdfd62cad2989f77dec132163719f5c83a81c0e'
-PINNED_DLL_SHA256 = '48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b'
+PINNED_BUNDLE_SHA256 = '72b9356a3600ff18dbf337bcb0f2287bb07acc06bc5eeec1a304429afe649284'
+PINNED_DLL_SHA256 = '46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0'
 PINNED_LICENSES = {
     'LICENSE': 'fe15bbb2017be99571f485bf0c811f8aab5ea858ab18d776c45d077245838cfb',
-    'NOTICE.md': 'af91610c3afc1a297a9cb97241a55d8632acee5abcfc91608c7d6b853b185362',
+    'NOTICE.md': '9abe4bd8b4924e838dd43582a05581760c42d617ac3e5cdd3250afa29f646f8c',
 }
 
 
@@ -75,17 +75,17 @@ def pe_exports(data):
 def verify(root):
     vendor = root / 'third_party' / 'vicehook'
     bundle_data = (vendor / 'vicehook-bundle.json').read_bytes()
-    require(digest(bundle_data) == PINNED_BUNDLE_SHA256, 'Official bundle checksum mismatch')
+    require(digest(bundle_data) == PINNED_BUNDLE_SHA256, 'Pinned local evidence checksum mismatch')
     require((vendor / 'vicehook-bundle.json.sha256').read_text().split()[0] == PINNED_BUNDLE_SHA256, 'Bundle checksum sidecar mismatch')
     bundle = json.loads(bundle_data)
-    require(bundle['schema'] == 1 and bundle['version'] == '0.14.2', 'Wrong official bundle')
+    require(bundle['schema'] == 1 and bundle['version'] == '0.29.2', 'Wrong pinned local evidence')
     info = next(f for f in bundle['files'] if f['path'] == 'bin/ViceHook.dll')
     menu = next(f for f in bundle['files'] if f['path'] == 'bin/ViceMenu.asi')
     manifest = json.loads((root / 'installer' / 'manifest.json').read_bytes())
     dep = manifest['dependency']
     require(manifest['schema'] == 1 and dep['version'] == bundle['version'] and dep['architecture'] == 'x64', 'Unexpected dependency manifest')
-    require(dep['release_zip'] == bundle['zip'] and dep['game_builds'] == bundle['game_builds'], 'Manifest release metadata differs from upstream')
-    require(dep['official_bundle'] == {'path': 'third_party/vicehook/vicehook-bundle.json', 'sha256': PINNED_BUNDLE_SHA256}, 'Manifest bundle metadata mismatch')
+    require(dep['release_zip'] == bundle['zip'] and dep['game_builds'] == bundle['game_builds'], 'Manifest release metadata differs from local evidence')
+    require(dep['bundle_evidence'] == {'path': 'third_party/vicehook/vicehook-bundle.json', 'sha256': PINNED_BUNDLE_SHA256}, 'Manifest bundle metadata mismatch')
     require(dep['binary'] == {'path': 'third_party/vicehook/ViceHook.dll', 'target_name': 'ViceHook.dll', 'sha256': PINNED_DLL_SHA256, 'size': info['size']}, 'Manifest DLL metadata mismatch')
     require(info['sha256'] == PINNED_DLL_SHA256, 'Upstream DLL metadata mismatch')
     require(dep['vice_menu']['bundled'] is False and dep['vice_menu']['reference_sha256'] == menu['sha256'], 'ViceMenu policy mismatch')
@@ -100,7 +100,7 @@ def verify(root):
     require(bool(bindings) and bindings == dep['observed_native_bindings'], 'Source API bindings changed; review manifest')
     exports = pe_exports(data)
     require(set(bindings) <= exports, 'Missing native bindings: ' + ', '.join(sorted(set(bindings) - exports)))
-    print('PASS official bundle, DLL size/SHA-256, unchanged LICENSE and NOTICE.md')
+    print('PASS pinned local evidence, DLL size/SHA-256, original ZIP LICENSE and NOTICE.md')
     print(f'PASS PE32+ AMD64 DLL; {len(bindings)}/{len(bindings)} source bindings found among {len(exports)} named exports')
     print('PASS manifest consistency and ViceMenu exclusion; no DLL execution')
 

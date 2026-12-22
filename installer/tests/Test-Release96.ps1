@@ -43,7 +43,7 @@ function Hook($v,$source){Copy-Item -LiteralPath $source -Destination (Join-Path
 try{
     $extract=Join-Path $temp 'release'
     Expand-Archive -LiteralPath $zip -DestinationPath $extract
-    $package=Join-Path $extract 'LeonidaNativeMap-v1.0.1-VI-All-in-One'
+    $package=Join-Path $extract 'LeonidaNativeMap-v1.0.2-VI-All-in-One'
     $menu=Join-Path $package 'installer/Release-Menu.ps1'
     $payload=Join-Path $package 'payload'
     $hook=Join-Path $package 'third_party/vicehook/ViceHook.dll'
@@ -58,7 +58,7 @@ try{
         $covered+=$name
     }
     $actual=@(Get-ChildItem -LiteralPath $package -File -Recurse|ForEach-Object {$_.FullName.Substring($package.Length+1).Replace('\','/')})
-    Assert ($actual.Count -eq 30 -and $covered.Count -eq 29 -and @($actual|Where-Object {$_ -cne 'SHA256SUMS.txt' -and $_ -cnotin $covered}).Count -eq 0) 'wrong release file set'
+    Assert ($actual.Count -eq 31 -and $covered.Count -eq 30 -and @($actual|Where-Object {$_ -cne 'SHA256SUMS.txt' -and $_ -cnotin $covered}).Count -eq 0) 'wrong release file set'
     Pass 'ZIP exact file count, checksum inventory, no source or Standalone'
     Import-Module (Join-Path $package 'installer/PayloadBuilder.psm1') -Force
     $e=Get-LeonidaVerifiedPayload $payload
@@ -91,8 +91,8 @@ try{
     Assert ($out -match 'InstalledVerifiedByHash') "fresh install result: $out"
     $m=Join-Path $v 'mods'
     Assert ((Get-Digest (Join-Path $m 'LeonidaNativeMap.asi')) -ceq $e.Sha256 -and (Get-Digest (Join-Path $m 'ViceHook.dll')) -ceq (Get-Digest $hook)) 'fresh actual binary differs'
-    Assert (Test-Path (Join-Path $m 'LeonidaMap/licenses/ViceHook-0.14.2/LICENSE')) 'missing installed license'
-    Assert (Test-Path (Join-Path $m 'LeonidaMap/licenses/ViceHook-0.14.2/NOTICE.md')) 'missing installed notice'
+    Assert (Test-Path (Join-Path $m 'LeonidaMap/licenses/ViceHook-0.29.2/LICENSE')) 'missing installed license'
+    Assert (Test-Path (Join-Path $m 'LeonidaMap/licenses/ViceHook-0.29.2/NOTICE.md')) 'missing installed notice'
     Assert (!(Test-Path (Join-Path $m 'ViceMenu.asi')) -and !(Test-Path (Join-Path $m 'LeonidaMap.asi'))) 'unexpected plugin'
     $tx=@(Get-LeonidaTransactionSummaries|Where-Object {$_.Mods -eq $m -and $_.State -eq 'Committed'})
     Assert ($tx.Count -eq 1) 'missing actual fresh journal';$id=$tx[0].Id
@@ -134,7 +134,7 @@ try{
     Assert ((Snapshot $v) -ceq $before) 'upgrade rollback differs'
     Pass 'release upgrade rollback restores exact original tree'
     # Reproduce the user's 9.5 preview: exact five assets, custom calibration,
-    # known 0.14.2, only ASI differs. One journal entry, no extra approval.
+    # known 0.29.2, only ASI differs. One journal entry, no extra approval.
     $v=Game 'same-as-user';Hook $v $hook;$m=Join-Path $v 'mods'
     Put (Join-Path $m 'LeonidaNativeMap.asi') 'old ASI'
     $null=[IO.Directory]::CreateDirectory((Join-Path $m 'LeonidaMap/data'))
@@ -196,7 +196,7 @@ exit 91
     }else{$script:skipped++;Write-Host 'SKIP optional genuine newer DLL fixture'}
     if($OlderDll){
         $v=Game 'older';Hook $v $OlderDll;$before=Snapshot $v;$p=Preview $v
-        Status $p 'BlockDependencyReview';Assert ((Snapshot $v) -ceq $before) 'older hook modified';Pass 'real older official hook blocked'
+        Status $p 'ReadyForConfirmation';Assert ($p.RequiresCompatibilityApproval -and (Snapshot $v) -ceq $before) 'older hook replacement approval missing';$out=Send-Menu @('DONG Y TUONG THICH','CAI DAT') @('-Mode','Install','-LauncherPath',$v) 0;Assert ((Get-Digest (Join-Path $v 'mods/ViceHook.dll')) -ceq (Get-Digest $hook)) 'hook upgrade failed';$tx=@(Get-LeonidaTransactionSummaries|Where-Object {$_.Mods -eq (Join-Path $v 'mods') -and $_.State -eq 'Committed'});$out=Send-Menu @('KHOI PHUC') @('-Mode','Rollback','-TransactionId',$tx[0].Id) 0;Assert ((Snapshot $v) -ceq $before) 'older hook rollback failed';Pass 'real older official hook approved upgrade and rollback'
     }else{$script:skipped++;Write-Host 'SKIP optional genuine older DLL fixture'}
     Write-Host "RESULT: $script:passed PASS; $script:skipped SKIP; zero failures."
 }finally{

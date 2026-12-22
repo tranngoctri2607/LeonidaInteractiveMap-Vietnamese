@@ -19,7 +19,7 @@ function Assert($ok,$why){if(!$ok){throw $why}}
 function Pass($name){$script:passed++;Write-Host "PASS $name"}
 function Status($r,$expected){Assert ($r.Status -ceq $expected) "Expected $expected but got $($r.Status) : $($r.Reason)"}
 function Preview($v,$payload=$fixture){Get-LeonidaTransactionPreview -LauncherPath (Join-Path $v 'vodka.exe') -ModsFolder (Join-Path $v 'mods') -PayloadFolder $payload}
-function Apply($v,$p,[switch]$Assets,[switch]$Unconfirmed){Invoke-LeonidaInstallTransaction -LauncherPath (Join-Path $v 'vodka.exe') -ModsFolder (Join-Path $v 'mods') -PayloadFolder $fixture -PlanKey $p.PlanKey -Confirmed:(!$Unconfirmed) -ApproveAssetUpdates:$Assets}
+function Apply($v,$p,[switch]$Assets,[switch]$Unconfirmed,[switch]$Compatibility){Invoke-LeonidaInstallTransaction -LauncherPath (Join-Path $v 'vodka.exe') -ModsFolder (Join-Path $v 'mods') -PayloadFolder $fixture -PlanKey $p.PlanKey -Confirmed:(!$Unconfirmed) -ApproveAssetUpdates:$Assets -ApproveCompatibility:$Compatibility}
 function Undo($v,$id,$mode='Rollback'){Invoke-LeonidaTransactionRecovery -LauncherPath (Join-Path $v 'vodka.exe') -ModsFolder (Join-Path $v 'mods') -TransactionId $id -Mode $mode -Confirmed}
 function Hook($v,$path=$bundle){Copy-Item -LiteralPath $path -Destination (Join-Path $v 'mods/ViceHook.dll')}
 function Fault($name,$index=-1){
@@ -47,7 +47,7 @@ try {
     $r=Apply $v $p;Status $r 'InstalledVerifiedByHash';$id=$r.TransactionId
     Assert (Test-Path (Join-Path $v 'mods/ViceHook.dll')) 'hook missing'
     Assert ((Get-FileHash (Join-Path $v 'mods/ViceHook.dll')).Hash -eq (Get-FileHash $bundle).Hash) 'hook hash incorrect'
-    Assert (Test-Path (Join-Path $v 'mods/LeonidaMap/licenses/ViceHook-0.14.2/LICENSE')) 'license missing'
+    Assert (Test-Path (Join-Path $v 'mods/LeonidaMap/licenses/ViceHook-0.29.2/LICENSE')) 'license missing'
     Pass 'clean install, pinned hook/license/Native assets'
     $installed=Snapshot $v;$p=Preview $v;Status $p 'ReadyForConfirmation';$r=Apply $v $p;Status $r 'AlreadyCurrent';Assert ((Snapshot $v) -ceq $installed) 'repeat changed game';Pass 'idempotent repeat'
     $r=Undo $v $id;Status $r 'RolledBack';Assert ((Snapshot $v) -ceq $before) 'clean rollback did not restore tree';Pass 'committed clean install rollback'
@@ -72,7 +72,7 @@ try {
     Pass 'same hook + upgrade, backup and preserve user files'
     $r=Undo $v $id;Status $r 'RolledBack';Assert ((Snapshot $v) -ceq $before) 'upgrade rollback not byte identical';Pass 'upgrade rollback restores all original file bytes and directory tree'
     if($NewerDll){$v=New-Game 'newer';Hook $v $NewerDll;$p=Preview $v;Assert ($p.Base.Dependency.Decision -eq 'KeepOfficialNewer') 'newer decision';$before=Snapshot $v;$r=Apply $v $p;Status $r 'InstalledVerifiedByHash';Assert ((Get-FileHash (Join-Path $v 'mods/ViceHook.dll')).Hash -ceq (Get-FileHash $NewerDll).Hash) 'newer degraded';$r=Undo $v $r.TransactionId;Status $r 'RolledBack';Assert ((Snapshot $v) -ceq $before) 'newer rollback';Pass 'genuine newer hook preserved'}else{$script:skipped++}
-    if($OlderDll){$v=New-Game 'older';Hook $v $OlderDll;$before=Snapshot $v;$p=Preview $v;Status $p 'BlockDependencyReview';Assert ((Snapshot $v) -ceq $before) 'older changed';Pass 'genuine older hook blocked'}else{$script:skipped++}
+    if($OlderDll){$v=New-Game 'older';Hook $v $OlderDll;$before=Snapshot $v;$p=Preview $v;Status $p 'ReadyForConfirmation';Assert ($p.RequiresCompatibilityApproval) 'missing older hook approval';$r=Apply $v $p;Status $r 'BlockedNoGameWrites';$r=Apply $v $p -Compatibility;Status $r 'InstalledVerifiedByHash';$r=Undo $v $r.TransactionId;Status $r 'RolledBack';Assert ((Snapshot $v) -ceq $before) 'older not restored';Pass 'genuine older hook approved upgrade and rollback'}else{$script:skipped++}
     $v=New-Game 'missingmods' -NoMods;$before=Snapshot $v;$p=Preview $v;$r=Apply $v $p;Status $r 'InstalledVerifiedByHash';$r=Undo $v $r.TransactionId;Status $r 'RolledBack';Assert ((Snapshot $v) -ceq $before) 'missing mods not fully restored';Pass 'create mods then remove only empty created folders'
     $v=New-Game 'stale';Hook $v;$p=Preview $v;Put (Join-Path $v 'mods/LeonidaNativeMap.asi') 'changed after preview';$before=Snapshot $v;$r=Apply $v $p;Status $r 'BlockedNoGameWrites';Assert ((Snapshot $v) -ceq $before) 'stale plan wrote';Pass 'stale confirmation rejected'
     foreach($spec in @(@('Prepared',-1),@('AfterDirectory',0),@('AfterIntent',0),@('AfterFile',0),@('AfterFile',8))){

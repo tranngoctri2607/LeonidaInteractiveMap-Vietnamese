@@ -1,3 +1,31 @@
+## Leonida Native Map v1.0.2-VI
+
+Released: 2026-12-22
+
+### What's new
+
+- Bundled official ViceHook 0.29.2.
+- Preserves compatible official ViceMenu installations.
+- Improved compatibility with existing translation mods and plugins.
+- Prevents automatic ViceHook downgrades.
+- Separate confirmation for conflicting mod menus.
+- Transactional installation, backup, rollback and recovery.
+- Backward compatibility with previous installer journals.
+- Preserves existing progress, configuration and localization data.
+- No changes to Standalone Map.
+
+### Validation
+
+- Final installer regression: 116 PASS, 11 SKIP, 0 FAIL.
+- Candidate 2 VODKA runtime: 12/12 PASS.
+- Candidate 2 real-machine rollback: PASS.
+- LARP runtime compatibility remains unverified.
+- Skipped optional test cases remain unverified.
+
+Vietnamese localization development data is maintained privately.
+
+---
+
 # Leonida Native Map – Vietnamese Edition v1.0.1
 
 Bản fork cộng đồng của [SuperReshui/LeonidaInteractiveMap](https://github.com/SuperReshui/LeonidaInteractiveMap), phát triển **Native Map** và Việt hóa giao diện/dữ liệu.

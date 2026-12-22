@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 # Read-only decisions; all mutations below are in disposable test fixtures only.
 [CmdletBinding()]
 param([string]$OlderDll,[string]$NewerDll,[string]$MatchingMenu,[string]$NewerBundle,[string]$NewerBundleSidecar,[switch]$LiveLookup)
@@ -21,27 +21,27 @@ function Check([string]$Name,[string]$Folder,[string]$Expected,[string[]]$Others
     Assert ($result.ReadOnly -eq $true) "$Name not read-only"
     Assert ($result.Decision -ceq $Expected) "$Name expected $Expected, got $($result.Decision): $($result.Reason)"
     Assert ($result.RuntimeCompatibility -eq 'NotVerified') "$Name false runtime claim"
-    Assert ($result.ProposeBundledInstall -eq ($Expected -eq 'PlanInstallBundled')) "$Name unexpected install recommendation"
-    Assert ($result.CanProceedToInstallerPlanning -eq ($Expected -in @('PlanInstallBundled','KeepOfficialSame','KeepOfficialNewer'))) "$Name unexpected planning permission"
+    Assert ($result.ProposeBundledInstall -eq ($Expected -in @('PlanInstallBundled','PlanReplaceBundled'))) "$Name unexpected install recommendation"
+    Assert ($result.CanProceedToInstallerPlanning -eq ($Expected -in @('PlanInstallBundled','PlanReplaceBundled','KeepOfficialSame','KeepOfficialNewer'))) "$Name unexpected planning permission"
     $script:Passed++; Write-Host "PASS $Name -> $Expected (file tree and hashes unchanged)"
     $result
 }
 function Skip([string]$name){$script:Skipped++;Write-Host "SKIP $name (optional genuine release fixture not supplied)"}
 try {
     $p=New-Case '01-empty'; $null=Check 'clean install plan' $p 'PlanInstallBundled'
-    $p=New-Case '02-bundled'; Copy-Item $bundled (Join-Path $p 'ViceHook.dll'); [IO.Directory]::CreateDirectory((Join-Path $p 'LeonidaMap'))|Out-Null; [IO.File]::WriteAllText((Join-Path $p 'LeonidaMap/progress.json'),'progress test'); [IO.File]::WriteAllText((Join-Path $p 'LeonidaMap/LeonidaNativeMap.ini'),'config test'); [IO.File]::WriteAllText((Join-Path $p 'ViceHook.ini'),'hook settings'); [IO.File]::WriteAllText((Join-Path $p 'cnf_viethoa.asi'),'unrelated test mod'); $r=Check 'same version with existing data and mods' $p 'KeepOfficialSame'; Assert ($r.Existing.OfficialVersion -eq '0.14.2' -and $r.MissingApis.Count -eq 0) 'same version evidence'; $null=Check 'repeat and duplicate directory input' $p 'KeepOfficialSame' @($p)
-    if ($OlderDll) {$p=New-Case '03-older'; Copy-Item $OlderDll (Join-Path $p 'ViceHook.dll'); $r=Check 'genuine older 0.14.0' $p 'ReviewOlderOfficial'; Assert ($r.Existing.OfficialVersion -eq '0.14.0') 'older version evidence'} else {Skip 'genuine older 0.14.0'}
-    if ($NewerDll) {$p=New-Case '04-newer'; Copy-Item $NewerDll (Join-Path $p 'ViceHook.dll'); $r=Check 'genuine newer 0.28.1 no downgrade' $p 'KeepOfficialNewer'; Assert ($r.Existing.OfficialVersion -eq '0.28.1' -and $r.MissingApis.Count -eq 0) 'newer version evidence'; if ($MatchingMenu) {Copy-Item $MatchingMenu (Join-Path $p 'ViceMenu.asi'); $null=Check 'matching newer ViceMenu' $p 'KeepOfficialNewer'} else {Skip 'matching newer ViceMenu'}} else {Skip 'genuine newer 0.28.1';Skip 'matching newer ViceMenu'}
+    $p=New-Case '02-bundled'; Copy-Item $bundled (Join-Path $p 'ViceHook.dll'); [IO.Directory]::CreateDirectory((Join-Path $p 'LeonidaMap'))|Out-Null; [IO.File]::WriteAllText((Join-Path $p 'LeonidaMap/progress.json'),'progress test'); [IO.File]::WriteAllText((Join-Path $p 'LeonidaMap/LeonidaNativeMap.ini'),'config test'); [IO.File]::WriteAllText((Join-Path $p 'ViceHook.ini'),'hook settings'); [IO.File]::WriteAllText((Join-Path $p 'cnf_viethoa.asi'),'unrelated test mod'); $r=Check 'same version with existing data and mods' $p 'KeepOfficialSame'; Assert ($r.Existing.OfficialVersion -eq '0.29.2' -and $r.MissingApis.Count -eq 0) 'same version evidence'; $null=Check 'repeat and duplicate directory input' $p 'KeepOfficialSame' @($p)
+    if ($OlderDll) {$p=New-Case '03-older'; Copy-Item $OlderDll (Join-Path $p 'ViceHook.dll'); $r=Check 'genuine older 0.14.0' $p 'PlanReplaceBundled'; Assert ($r.Existing.OfficialVersion -eq '0.14.0') 'older version evidence'} else {Skip 'genuine older 0.14.0'}
+    if ($NewerDll) {$p=New-Case '04-newer'; Copy-Item $NewerDll (Join-Path $p 'ViceHook.dll'); $r=Check 'genuine historical 0.28.1 upgrade' $p 'PlanReplaceBundled'; Assert ($r.Existing.OfficialVersion -eq '0.28.1' -and $r.MissingApis.Count -eq 0) 'newer version evidence'; if ($MatchingMenu) {Copy-Item $MatchingMenu (Join-Path $p 'ViceMenu.asi'); $null=Check 'historical ViceMenu upgrade review' $p 'PlanReplaceBundled'} else {Skip 'matching newer ViceMenu'}} else {Skip 'genuine historical 0.28.1';Skip 'matching newer ViceMenu'}
     $p=New-Case '05-unknown'; $f=Join-Path $p 'ViceHook.dll'; [IO.File]::WriteAllBytes($f,([byte[]]([IO.File]::ReadAllBytes($bundled)+[byte]42))); $r=Check 'unknown valid PE with all APIs' $p 'ReviewUnknownHook'; Assert ($r.Existing.PeValid -and $r.MissingApis.Count -eq 0 -and !$r.Existing.OfficialVersion) 'unknown version was incorrectly accepted'
-    $p=New-Case '06-invalid'; [IO.File]::WriteAllText((Join-Path $p 'ViceHook.dll'),'unrelated file'); $null=Check 'corrupt non-PE DLL' $p 'BlockInvalidExistingHook'
-    $p=New-Case '07-architecture'; $bytes=[IO.File]::ReadAllBytes($bundled); $o=[BitConverter]::ToInt32($bytes,0x3c)+4; $bytes[$o]=0x4c; $bytes[$o+1]=0x01; [IO.File]::WriteAllBytes((Join-Path $p 'ViceHook.dll'),$bytes); $null=Check 'wrong PE architecture' $p 'BlockInvalidExistingHook'
+    $p=New-Case '06-invalid'; [IO.File]::WriteAllText((Join-Path $p 'ViceHook.dll'),'unrelated file'); $null=Check 'corrupt non-PE DLL' $p 'PlanReplaceBundled'
+    $p=New-Case '07-architecture'; $bytes=[IO.File]::ReadAllBytes($bundled); $o=[BitConverter]::ToInt32($bytes,0x3c)+4; $bytes[$o]=0x4c; $bytes[$o+1]=0x01; [IO.File]::WriteAllBytes((Join-Path $p 'ViceHook.dll'),$bytes); $null=Check 'wrong PE architecture' $p 'PlanReplaceBundled'
     foreach($suffix in @('off','disabled')) {$p=New-Case ('08-disabled-'+$suffix); Copy-Item $bundled (Join-Path $p ('ViceHook.dll.'+$suffix)); $null=Check ('disabled '+$suffix) $p 'BlockDisabledHook'}
     $p=New-Case '09-dupe'; $q=New-Case '09-secondary'; Copy-Item $bundled (Join-Path $p 'ViceHook.dll'); Copy-Item $bundled (Join-Path $q 'ViceHook.dll'); $null=Check 'multiple active hook directories' $p 'BlockMultipleHooks' @($q)
     $p=New-Case '10-renamed'; Copy-Item $bundled (Join-Path $p 'PluginBackup.dll'); $null=Check 'renamed hook recognized by API' $p 'BlockHookOutsideTarget'
     $p=New-Case '11-external'; $null=Check 'hook only in secondary load directory' $p 'BlockHookOutsideTarget' @($q)
     $p=New-Case '12-standalone'; [IO.File]::WriteAllText((Join-Path $p 'LeonidaMap.asi'),'standalone test'); $null=Check 'standalone active' $p 'BlockStandaloneActive'
-    $p=New-Case '13-missing-existing'; [IO.File]::WriteAllText((Join-Path $p 'protagonist-swap.dll'),'another plugin'); $null=Check 'no hook with existing plugin' $p 'ReviewMissingWithPlugins'
-    $p=New-Case '14-menu-mismatch'; Copy-Item $bundled (Join-Path $p 'ViceHook.dll'); [IO.File]::WriteAllText((Join-Path $p 'ViceMenu.asi'),'unknown menu'); $null=Check 'menu mismatch' $p 'ReviewMenuMismatch'
+    $p=New-Case '13-missing-existing'; [IO.File]::WriteAllText((Join-Path $p 'protagonist-swap.dll'),'another plugin'); $r=Check 'no hook with existing plugin' $p 'PlanInstallBundled'; Assert ($r.ExistingPlugins.Count -eq 1 -and $r.MenuDisable.Count -eq 0) 'existing plugin not preserved'
+    $p=New-Case '14-menu-mismatch'; Copy-Item $bundled (Join-Path $p 'ViceHook.dll'); [IO.File]::WriteAllText((Join-Path $p 'ViceMenu.asi'),'unknown menu'); $r=Check 'menu mismatch' $p 'KeepOfficialSame'; Assert ($r.MenuDisable.Count -eq 1 -and $r.MenuDisable[0].Name -eq 'ViceMenu.asi') 'mismatched menu not proposed'
     $p=New-Case '15-missing-dir'; $null=Check 'nonexistent mods directory' (Join-Path $p 'absent') 'BlockInspectionFailed'
     $p=New-Case '16-name-dir'; [IO.Directory]::CreateDirectory((Join-Path $p 'ViceHook.dll'))|Out-Null; $null=Check 'target name is a directory' $p 'BlockInspectionIncomplete'
     $p=New-Case '17-disabled-plus-active'; Copy-Item $bundled (Join-Path $p 'ViceHook.dll'); Copy-Item $bundled (Join-Path $p 'ViceHook.dll.off'); $null=Check 'active hook plus disabled backup' $p 'KeepOfficialSame'

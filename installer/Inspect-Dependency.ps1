@@ -5,7 +5,10 @@ $ErrorActionPreference='Stop'
 Import-Module (Join-Path $PSScriptRoot 'DependencyManager.psm1') -Force
 $p=Get-LeonidaDependencyPlan -ModsFolder $ModsFolder -OtherLoadDirectories $OtherLoadDirectories -OnlineLookup:$OnlineLookup -OnlineVersionHint $OnlineVersionHint
 $messages=@{
-    PlanInstallBundled='Chưa thấy ViceHook. Đề xuất cài bản 0.14.2 đi kèm sau khi xác nhận.'
+    PlanReplaceBundled='Đề xuất sao lưu và thay ViceHook cũ hoặc không hợp lệ sau xác nhận riêng.'
+    ReviewMenuOutsideTarget='Menu nghi ngờ nằm ngoài thư mục mods đã chọn. Dừng.'
+    ReviewDisabledMenuCollision='Đã có file .disabled cùng tên. Không ghi đè.'
+    PlanInstallBundled='Chưa thấy ViceHook. Đề xuất cài bản 0.29.2 đi kèm sau khi xác nhận.'
     KeepOfficialSame='Đã có đúng ViceHook chính thức. Giữ nguyên DLL.'
     KeepOfficialNewer='Đã có ViceHook chính thức mới hơn. Giữ nguyên DLL, tuyệt đối không hạ cấp.'
     ReviewOlderOfficial='ViceHook chính thức cũ hơn. Cần xác nhận và phương án sao lưu trước khi nâng cấp.'
@@ -35,6 +38,8 @@ else {
         Write-Host ('SHA-256: '+$p.Existing.Sha256)
         Write-Host ('API quan sát được: '+(17-$p.MissingApis.Count)+'/17')
     }
+    foreach($plugin in $p.ExistingPlugins){Write-Host ('Plugin có sẵn: '+$plugin.Path)}
+    foreach($menu in $p.MenuDisable){Write-Host ('Đề xuất vô hiệu hóa (cần xác nhận): '+$menu.Path)}
     foreach ($w in $p.Warnings) { Write-Host ('Cảnh báo: '+$w) -ForegroundColor Yellow }
     Write-Host 'Chưa xác minh tương thích trong game. Không có file nào bị cài, sửa, xóa hoặc đổi tên.'
 }

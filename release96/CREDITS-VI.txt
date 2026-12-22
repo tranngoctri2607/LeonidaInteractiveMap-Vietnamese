@@ -19,15 +19,16 @@ Dữ liệu bản đồ kế thừa từ source do người dùng cung cấp:
 
 ViceHook:
 - Tác giả upstream: 0x000NULL, https://github.com/0x000NULL/vicehook
-- Release gốc: https://github.com/0x000NULL/vicehook/releases/tag/v0.14.2
+- Release gốc: https://github.com/0x000NULL/vicehook/releases/tag/v0.29.2
 - ViceHook.dll nguyên byte (SHA-256:
-  48f5215d116c32734857488be31939f8078da29715a8c74aead255017aeb018b).
-- Bản phân phối kèm LICENSE (MIT), NOTICE.md, official manifest và
-  checksum gốc ở third_party/vicehook. NOTICE bao gồm ghi công và giấy
+  46392d8109bb86ebf2135725b2ad0a5aefc13c855d362841b74a8f68cbeb6db0).
+- Bản phân phối kèm LICENSE (MIT), NOTICE.md, manifest bằng chứng tạo cục bộ và
+  checksum cục bộ (hash DLL/menu đối chiếu trang release gốc; chưa
+  xác minh attestation) ở third_party/vicehook. NOTICE bao gồm ghi công và giấy
   phép material của bên thứ ba (MinHook, NativeDB và các phần liên quan).
 - Khi giao dịch bổ sung ViceHook, LICENSE/NOTICE được lưu trong
-  mods/LeonidaMap/licenses/ViceHook-0.14.2; không đè license của mod khác.
+  mods/LeonidaMap/licenses/ViceHook-0.29.2; không đè license của mod khác.
 - Không bao gồm ViceMenu.asi, SDK, công cụ loader/proxy, hoặc bản game.
 
-Gói v1.0.1 do fork cộng đồng tạo, không phải phân phối chính thức
+Gói v1.0.2 do fork cộng đồng tạo, không phải phân phối chính thức
 của các nhà cung cấp nêu trên.
