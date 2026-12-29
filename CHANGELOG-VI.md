@@ -1,3 +1,76 @@
+# Leonida Native Map – Release History
+
+## v3.0.0-VI – 29/12/2026
+
+### Universal Installer 2
+
+- Bộ cài thống nhất với giao diện tiếng Việt.
+- Nhận diện VISE và ViceHook.
+- Đơn giản hóa cài đặt và cập nhật.
+- Kiểm tra xung đột bộ nạp mod.
+- Hạn chế cài trùng Native Map.
+- Hỗ trợ kiểm tra và cập nhật VISE.
+- Sao lưu khi cập nhật.
+- Thiết kế bảo toàn dữ liệu cá nhân.
+
+### Native Map
+
+- Cập nhật Native Map.
+- Bổ sung dữ liệu HermesSub Checklist.
+- Tiếp tục hỗ trợ MapGenie và Gamersky.
+- Tiếp tục hỗ trợ tiếng Việt.
+
+### Dependency
+
+- ViceHook 0.29.2.
+- Logic nhận diện và cập nhật VISE.
+
+### Validation
+
+- Kiểm tra tính toàn vẹn gói ZIP.
+- Xác minh SHA-256.
+- Chưa ghi nhận đầy đủ kết quả nghiệm thu runtime v3.0.0.
+- Không khẳng định tương thích mọi launcher và game build.
+
+## v2.0.0-VI
+
+### Native Map
+
+- Thiết kế lại giao diện với 4 tab.
+- Bổ sung giao diện theo dõi tiến độ.
+- Cải thiện tìm kiếm và bộ lọc.
+- Cải thiện thao tác với marker.
+- Nâng cấp đồng bộ tiến độ.
+- Cải thiện xử lý bàn phím và chuột.
+
+### Installer
+
+- Hybrid Installer.
+- Lựa chọn launcher và bộ nạp mod.
+- Sao lưu khi cập nhật.
+- Bộ cài riêng dành cho Victory Bogdy.
+- Hỗ trợ phiên bản tiếng Việt và tiếng Anh cho Bogdy.
+
+### Validation
+
+- Native Map: 14/14 CTest PASS.
+- Runtime Native Map: 14/14 PASS.
+- Bogdy Vietnamese Installer: 11/11 PASS.
+- Bogdy English Installer: 13/13 PASS.
+- Kết quả trên dựa theo báo cáo kiểm thử của nhà phát triển.
+
+## v1.0.2-VI – 22/12/2026
+
+- Tích hợp ViceHook 0.29.2.
+- Cải thiện tương thích với mod hiện có.
+- Ngăn tự động hạ cấp ViceHook.
+- Cải thiện backup, rollback và recovery.
+- Installer regression: 116 PASS, 11 SKIP, 0 FAIL.
+- VODKA runtime: 12/12 PASS.
+- LARP runtime chưa được nghiệm thu.
+
+---
+
 # Leonida Native Map Vietnamese Edition – Changelog
 
 ## v1.0.1 (Module 9.7) — 21/12/2026
